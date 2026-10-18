@@ -28,6 +28,27 @@ For a fuller explanation of where the data comes from, which archive members are
 
 Live at https://read.eone.work. `bun run deploy` runs the public build and ships it to Cloudflare (`wrangler.toml`); never deploy a plain `bun run build`.
 
+## Access for agents
+
+The public build generates these endpoints from the same filtered dataset as the dashboard:
+
+- `/llms.txt`: discovery guide, snapshot dates, and interpretation notes
+- `/stats.md`: Markdown summary, yearly totals, and all listed books
+- `/stats.json`: schema version 1, with summaries, books, daily/monthly totals, and habits
+- `/processed/reading.json`: the existing compact per-book daily dataset, documented in `/llms.txt`
+
+No authentication or JavaScript is needed. The home URL also negotiates formats with `Accept` (including quality weights), or accepts an explicit `format` query:
+
+```sh
+curl -H 'Accept: text/markdown' https://read.eone.work/
+curl -H 'Accept: application/json' https://read.eone.work/
+curl 'https://read.eone.work/?format=json'
+```
+
+Durations are seconds; dates and habit buckets use the dataset's IANA time zone. `generatedAt` is the snapshot build time, and `coverage` is the range of recorded reading. Status and current streaks refer to the export's last day. Public book IDs can change between snapshots. Hidden books remain excluded; their reading time still contributes to totals. Markdown links to JSON for detailed daily/monthly totals and habit grids.
+
+The Cloudflare Worker in `src/worker.ts` handles negotiation, MIME types, `HEAD`, and discovery headers. Ordinary browser requests receive HTML; no user-agent detection is used. Responses from the home URL vary on `Accept`. `bun run deploy` builds these files before deploying the Worker and assets together. `vite preview` serves the generated files directly but does not emulate Worker negotiation; use `wrangler dev` after `bun run build:public` to test that locally.
+
 ## Commands
 
 - `bun run extract`
@@ -61,3 +82,4 @@ Processed outputs are written to:
 
 - `data/processed/`
 - `public/processed/`
+

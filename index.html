@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="alternate" type="text/markdown" href="/stats.md" title="Reading stats in Markdown" />
+    <link rel="alternate" type="application/json" href="/stats.json" title="Reading stats in JSON" />
+    <link rel="describedby" type="text/plain" href="/llms.txt" title="Agent access guide" />
     <title>Kindle Stats</title>
     <meta name="description" content="What Evgeny Oshchepkov reads on Kindle: time spent reading, books finished, and reading habits since 2021." />
     <script>
@@ -16,6 +19,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Read the <a href="/stats.md">reading stats in Markdown</a> or <a href="/stats.json">JSON</a>.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+

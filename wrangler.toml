@@ -1,4 +1,5 @@
 name = "read-eone-work"
+main = "src/worker.ts"
 compatibility_date = "2025-01-10"
 routes = [{ pattern = "read.eone.work", custom_domain = true }]
 
@@ -6,3 +7,7 @@ routes = [{ pattern = "read.eone.work", custom_domain = true }]
 # which leaves dist/processed with nothing but the public copy of reading.json.
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+# Run negotiation and MIME handling before the matching static assets are served.
+run_worker_first = ["/", "/index.html", "/stats.json", "/stats.md", "/llms.txt", "/processed/reading.json"]
+

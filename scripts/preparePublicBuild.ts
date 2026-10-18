@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
 import { toPublicDataset, type ReadingDataset } from "../src/lib/readingDataset";
+import { buildAgentStats, renderAgentMarkdown, renderLlmsTxt } from "../src/lib/agentStats";
 
 // Runs after `vite build`: dist/processed ends up holding only the public copy of reading.json.
 const workspaceRoot = process.cwd();
@@ -15,9 +17,9 @@ if (!existsSync(datasetPath)) {
   throw new Error("data/processed/reading.json is missing. Run `bun run ingest` first.");
 }
 
-const dataset = (await Bun.file(datasetPath).json()) as ReadingDataset;
+const dataset = JSON.parse(await readFile(datasetPath, "utf8")) as ReadingDataset;
 const overrides = existsSync(overridesPath)
-  ? ((await Bun.file(overridesPath).json()) as { byBookId?: Record<string, { hidden?: boolean }> })
+  ? (JSON.parse(await readFile(overridesPath, "utf8")) as { byBookId?: Record<string, { hidden?: boolean }> })
   : {};
 const hiddenBookIds = new Set(
   Object.entries(overrides.byBookId ?? {})
@@ -29,7 +31,13 @@ const publicDataset = toPublicDataset(dataset, hiddenBookIds);
 
 rmSync(distProcessedDir, { recursive: true, force: true });
 mkdirSync(distProcessedDir, { recursive: true });
-await Bun.write(join(distProcessedDir, "reading.json"), JSON.stringify(publicDataset));
+await writeFile(join(distProcessedDir, "reading.json"), JSON.stringify(publicDataset));
+
+// Agent representations must use the same filtered public copy as the dashboard.
+const stats = buildAgentStats(publicDataset);
+await writeFile(join(workspaceRoot, "dist", "stats.json"), JSON.stringify(stats, null, 2) + "\n");
+await writeFile(join(workspaceRoot, "dist", "stats.md"), renderAgentMarkdown(stats));
+await writeFile(join(workspaceRoot, "dist", "llms.txt"), renderLlmsTxt(stats));
 
 const sourceMarker = /anna.?s archive|z-?lib|libgen|pdfdrive|oceanofpdf|\.(epub|pdf|azw\d*|mobi)\b/i;
 const suspiciousTitles = publicDataset.books.filter((book) => sourceMarker.test(book.title));
@@ -45,3 +53,4 @@ if (suspiciousTitles.length > 0) {
     console.warn(`  ${original?.id ?? book.id}: ${book.title}`);
   }
 }
+

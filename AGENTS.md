@@ -107,6 +107,8 @@ Without a manual title or author, `src/lib/bookNames.ts` cleans names automatica
 
 It is deployed to https://read.eone.work as the Cloudflare Worker `read-eone-work` (`wrangler.toml`). Ship it with `bun run deploy`, which runs `build:public` before `wrangler deploy`; never deploy a plain `bun run build`, because its `dist/processed/` is the full local data.
 
+The public preparation step also generates `dist/stats.json`, `dist/stats.md`, and `dist/llms.txt` via `src/lib/agentStats.ts`. Always generate them from `toPublicDataset`'s filtered result, never from the local dataset directly. They share the UI's summary/status calculations, use seconds for durations, and carry snapshot coverage and metric definitions. `src/worker.ts` serves them directly or negotiates Markdown/JSON at `/` using `Accept` or `?format=md|json`. Keep ordinary browser requests on HTML, and preserve `Vary: Accept` on negotiated responses. Hash-based UI filters are not server API parameters.
+
 ## Updating With A New Export
 
 To refresh the project with a newer Amazon export:
@@ -163,3 +165,4 @@ Examples that should be treated as heuristics unless explicitly backed by a data
 - sittings (merged session fragments)
 - abandonment risk, resumption rate, inferred context labels like "deep work" or "before bed" (the current UI shows none of these)
 - any per-book progress percentage if the export does not provide a trustworthy book-level progress field
+
