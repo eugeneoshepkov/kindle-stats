@@ -1,4 +1,10 @@
-import type { DatasetBook, HabitSummary, ReadingDataset } from "../lib/readingDataset";
+import {
+  READING_DATASET_VERSION,
+  type DatasetBook,
+  type DatasetTopic,
+  type HabitSummary,
+  type ReadingDataset
+} from "../lib/readingDataset";
 
 export const DAY_MS = 86_400_000;
 /** A book counts as "reading" when it was opened within this many days up to the data's last day. */
@@ -32,6 +38,8 @@ export type Library = {
   booksById: Map<string, Book>;
   entries: DayEntry[];
   habits: Record<string, HabitSummary>;
+  topics: DatasetTopic[];
+  authorAliases: Record<string, string[]>;
   /** Zone the export's days and hours are expressed in, so every visitor sees the reader's own clock. */
   timeZone: string;
   firstDay: string;
@@ -120,6 +128,8 @@ export function buildLibrary(dataset: ReadingDataset): Library {
     booksById: new Map(books.map((book) => [book.id, book])),
     entries,
     habits: dataset.habits,
+    topics: dataset.topics,
+    authorAliases: dataset.authorAliases,
     timeZone: dataset.timeZone,
     firstDay,
     lastDay,
@@ -134,7 +144,7 @@ export async function loadLibrary(): Promise<Library> {
   }
 
   const dataset = (await response.json()) as ReadingDataset;
-  if (dataset.version !== 2) {
+  if (dataset.version !== READING_DATASET_VERSION) {
     throw new Error("The reading data is from an older version. Run `bun run metrics` to regenerate it.");
   }
   return buildLibrary(dataset);

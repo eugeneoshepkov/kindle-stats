@@ -4,8 +4,8 @@ A local-first Kindle reading dashboard built from Amazon Kindle export data.
 
 Run `bun run dev` and open http://localhost:5173. Views:
 
-- **Overview**: time read, reading days, books finished and streaks for all time or any year; reading time by month (compared with the previous year); a daily reading calendar; currently reading; most read books; year by year
-- **Books**: every book opened or finished on Kindle, searchable and sortable, with a detail panel per book
+- **Overview**: time read, reading days, books finished and streaks for all time or any year; a four-week comparison of reading time, active days and time per reading day; reading time by month (compared with the previous year); a daily reading calendar; currently reading; most read books; year by year
+- **Books**: searchable and sortable books with at least 20 minutes of lifetime reading, with a detail panel per book. The same cutoff applies to dashboard totals and habits.
 - **Habits**: when you read (weekday x hour), by weekday and time of day, and how long your sittings last
 - **Finished**: books marked finished, grouped by year
 
@@ -33,8 +33,8 @@ Live at https://read.eone.work. `bun run deploy` runs the public build and ships
 The public build generates these endpoints from the same filtered dataset as the dashboard:
 
 - `/llms.txt`: discovery guide, snapshot dates, and interpretation notes
-- `/stats.md`: Markdown summary, yearly totals, and all listed books
-- `/stats.json`: schema version 1, with summaries, books, daily/monthly totals, and habits
+- `/stats.md`: Markdown summary, the latest four-week comparison, yearly totals, and all listed books
+- `/stats.json`: schema version 1, with summaries, the latest four-week comparison, books, daily/monthly totals, and habits
 - `/processed/reading.json`: the existing compact per-book daily dataset, documented in `/llms.txt`
 
 No authentication or JavaScript is needed. The home URL also negotiates formats with `Accept` (including quality weights), or accepts an explicit `format` query:

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-export const VIEWS = ["overview", "books", "habits", "finished"] as const;
+export const VIEWS = ["overview", "interests", "books", "habits", "finished"] as const;
 export type View = (typeof VIEWS)[number];
 
 export type Route = {

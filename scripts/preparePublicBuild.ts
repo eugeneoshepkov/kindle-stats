@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import { toPublicDataset, type ReadingDataset } from "../src/lib/readingDataset";
-import { buildAgentStats, renderAgentMarkdown, renderLlmsTxt } from "../src/lib/agentStats";
+import { buildAgentStats, renderAgentHtml, renderAgentMarkdown, renderLlmsTxt } from "../src/lib/agentStats";
 
 // Runs after `vite build`: dist/processed ends up holding only the public copy of reading.json.
 const workspaceRoot = process.cwd();
@@ -38,6 +38,13 @@ const stats = buildAgentStats(publicDataset);
 await writeFile(join(workspaceRoot, "dist", "stats.json"), JSON.stringify(stats, null, 2) + "\n");
 await writeFile(join(workspaceRoot, "dist", "stats.md"), renderAgentMarkdown(stats));
 await writeFile(join(workspaceRoot, "dist", "llms.txt"), renderLlmsTxt(stats));
+
+// Fetchers that don't run JavaScript see this summary instead of an empty app shell.
+const indexPath = join(workspaceRoot, "dist", "index.html");
+const indexHtml = await readFile(indexPath, "utf8");
+const emptyRoot = '<div id="root"></div>';
+if (!indexHtml.includes(emptyRoot)) throw new Error(`dist/index.html has no ${emptyRoot} to fill.`);
+await writeFile(indexPath, indexHtml.replace(emptyRoot, `<div id="root">\n${renderAgentHtml(stats)}\n</div>`));
 
 const sourceMarker = /anna.?s archive|z-?lib|libgen|pdfdrive|oceanofpdf|\.(epub|pdf|azw\d*|mobi)\b/i;
 const suspiciousTitles = publicDataset.books.filter((book) => sourceMarker.test(book.title));

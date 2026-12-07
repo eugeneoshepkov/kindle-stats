@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   formatCount,
   formatDate,
+  formatDateRange,
   formatDuration,
   formatHours,
   formatMonth,
@@ -18,6 +19,7 @@ import {
   finishesIn,
   monthlySeries,
   periodBounds,
+  rollingFourWeeks,
   summarize,
   topBooks,
   yearSummaries,
@@ -73,6 +75,48 @@ function CurrentlyReading({ library, onOpen }: { library: Library; onOpen: (book
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+function FourWeekComparison({ library, period }: { library: Library; period: Period }) {
+  const bounds = periodBounds(library, period);
+  const comparison = bounds && rollingFourWeeks(library, bounds.end);
+  if (!comparison) {
+    return (
+      <Card title="Four-week comparison">
+        <EmptyState>This comparison needs 56 days of export coverage.</EmptyState>
+      </Card>
+    );
+  }
+
+  const { current, previous } = comparison;
+  const change = previous.totalMs > 0 ? Math.round(100 * (current.totalMs / previous.totalMs - 1)) : null;
+  let subtitle = "The previous four weeks had no recorded reading time.";
+  if (change === 0) {
+    subtitle = "Reading time was about the same in both periods.";
+  } else if (change !== null) {
+    subtitle = `Reading time was ${Math.abs(change)}% ${change > 0 ? "higher" : "lower"} in the latest four weeks.`;
+  }
+
+  const metrics = [
+    { label: "Time read", value: (period: typeof current) => formatHours(period.totalMs) },
+    { label: "Reading days", value: (period: typeof current) => formatCount(period.readingDays) },
+    { label: "Time per reading day", value: (period: typeof current) => period.readingDays ? formatDuration(period.avgPerReadingDayMs) : "—" }
+  ];
+
+  return (
+    <Card title="Four-week comparison" subtitle={subtitle} className="four-week-comparison">
+      <DataTable
+        caption="Reading in the latest and previous four weeks"
+        rows={metrics}
+        rowKey={(metric) => metric.label}
+        columns={[
+          { key: "metric", header: "Metric", cell: (metric) => metric.label },
+          { key: "latest", header: formatDateRange(current.start, current.end), numeric: true, cell: (metric) => metric.value(current) },
+          { key: "prior", header: formatDateRange(previous.start, previous.end), numeric: true, cell: (metric) => metric.value(previous) }
+        ]}
+      />
     </Card>
   );
 }
@@ -174,6 +218,8 @@ export function OverviewView({ library, route, update }: ViewProps) {
           }
         />
       </div>
+
+      <FourWeekComparison library={library} period={period} />
 
       <Card
         title="Reading time by month"

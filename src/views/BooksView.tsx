@@ -3,6 +3,7 @@ import { formatCount, formatDate, formatHours, formatShortDate, joinAuthors } fr
 import type { Book, BookStatus, Library } from "../app/model";
 import type { Route } from "../app/router";
 import { BookCover, Segmented, StatusBadge, statusLabel } from "../components/ui";
+import { MIN_BOOK_READING_MINUTES } from "../lib/readingDataset";
 
 type ViewProps = {
   library: Library;
@@ -85,7 +86,7 @@ export function BooksView({ library, route, update }: ViewProps) {
         <div>
           <h1>Books</h1>
           <p className="page-subtitle">
-            {formatCount(library.books.length)} books I have read on Kindle, finished or not
+            {formatCount(library.books.length)} books I’ve read for at least {MIN_BOOK_READING_MINUTES} minutes each on Kindle
           </p>
         </div>
       </div>

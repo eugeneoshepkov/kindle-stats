@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { buildAgentStats, renderAgentMarkdown, renderLlmsTxt } from "../src/lib/agentStats";
+import { buildAgentStats, renderAgentHtml, renderAgentMarkdown, renderLlmsTxt } from "../src/lib/agentStats";
 import { toPublicDataset, type DatasetBook, type ReadingDataset } from "../src/lib/readingDataset";
 import worker, { preferredFormat } from "../src/worker";
 
 function book(id: string, title: string, finishedOn: string[] = []): DatasetBook {
-  return { id, title, authors: ["An Author"], coverUrl: null, seriesTitle: null, genres: [], finishedOn, highlights: 2, sittings: 3 };
+  return { id, title, authors: ["An Author"], coverUrl: null, seriesTitle: null, genres: [], finishedOn, highlights: 2, sittings: 3, topic: null, language: "en" };
 }
 
 function fixture(): ReadingDataset {
@@ -22,6 +22,8 @@ function fixture(): ReadingDataset {
     lastDay: "2026-01-03",
     books: [book("asin:SECRET", "Hidden title", ["2026-01-02"]), book("doc:VISIBLE", "Visible | title\n<script>", ["2026-01-02"])],
     days: [[0, 0, 1800], [1, 1, 600], [1, 2, 1200]],
+    topics: [],
+    authorAliases: {},
     habits: {
       all: { hours: Array.from({ length: 7 }, () => Array(24).fill(0)), sittingCount: 2, medianSittingSeconds: 1800, longestSittingSeconds: 1800, sittingBins: [[0, 0], [0, 0], [0, 0], [2, 3600], [0, 0]] }
     }
@@ -37,6 +39,8 @@ describe("agent representations", () => {
     assert.equal(stats.summary.finished, 1);
     assert.equal(stats.summary.readingDays, 3);
     assert.equal(stats.summary.longestStreak?.length, 3);
+    assert.equal(stats.rollingFourWeeks, null);
+    assert.doesNotMatch(renderAgentMarkdown(stats), /## Four-week comparison/);
     assert.equal(stats.years[0].secondsRead, 3600);
     assert.deepEqual(stats.monthly, [{ month: "2026-01", secondsRead: 3600 }]);
     assert.deepEqual(stats.daily, [{ day: "2026-01-01", secondsRead: 1800 }, { day: "2026-01-02", secondsRead: 600 }, { day: "2026-01-03", secondsRead: 1200 }]);
@@ -45,7 +49,7 @@ describe("agent representations", () => {
     assert.equal(stats.books[0].secondsRead, 1800);
     assert.equal(stats.books[0].status, "finished");
     assert.equal(stats.habits.all.sittingLengthDistribution[3].secondsRead, 3600);
-    for (const representation of [JSON.stringify(stats), renderAgentMarkdown(stats), renderLlmsTxt(stats)]) {
+    for (const representation of [JSON.stringify(stats), renderAgentMarkdown(stats), renderLlmsTxt(stats), renderAgentHtml(stats)]) {
       assert.doesNotMatch(representation, /Hidden title|SECRET|doc:VISIBLE|asin:/);
       assert.match(representation, /2026-01-03/);
       assert.match(representation, /snapshot|Snapshot/);
@@ -54,6 +58,24 @@ describe("agent representations", () => {
     assert.match(markdown, /Visible \\\| title &lt;script&gt;/);
     assert.doesNotMatch(markdown, /<script>/);
     assert.match(renderLlmsTxt(stats), /https:\/\/read\.eone\.work\/stats\.json/);
+    const html = renderAgentHtml(stats);
+    assert.match(html, /Visible \| title\n&lt;script&gt;/);
+    assert.doesNotMatch(html, /<script>/);
+    assert.match(html, /href="https:\/\/read\.eone\.work\/stats\.md"/);
+  });
+
+  test("publishes both complete four-week windows in seconds", () => {
+    const dataset = fixture();
+    dataset.lastDay = "2026-02-25";
+    dataset.days = [[0, 0, 1800], [1, 28, 1200], [1, 55, 2400]];
+    const stats = buildAgentStats(toPublicDataset(dataset, new Set(["asin:SECRET"])));
+    assert.deepEqual(stats.rollingFourWeeks, {
+      current: { start: "2026-01-29", end: "2026-02-25", secondsRead: 3600, readingDays: 2, averageSecondsPerReadingDay: 1800 },
+      previous: { start: "2026-01-01", end: "2026-01-28", secondsRead: 1800, readingDays: 1, averageSecondsPerReadingDay: 1800 }
+    });
+    const markdown = renderAgentMarkdown(stats);
+    assert.match(markdown, /2026-01-29 through 2026-02-25 \| 3600 \| 2 \| 1800/);
+    assert.match(markdown, /2026-01-01 through 2026-01-28 \| 1800 \| 1 \| 1800/);
   });
 
   test("does not substitute today's date for an empty snapshot", () => {
@@ -71,7 +93,7 @@ describe("agent representations", () => {
     const root = mkdtempSync(join(tmpdir(), "kindle-public-"));
     try {
       for (const directory of ["data/processed", "data/raw", "dist/processed"]) mkdirSync(join(root, directory), { recursive: true });
-      writeFileSync(join(root, "dist/index.html"), "<html>Dashboard</html>");
+      writeFileSync(join(root, "dist/index.html"), '<html><body><div id="root"></div></body></html>');
       writeFileSync(join(root, "dist/processed/extracted.json"), '{"private":"remove me"}');
       writeFileSync(join(root, "data/processed/reading.json"), JSON.stringify(fixture()));
       writeFileSync(join(root, "data/raw/book-overrides.json"), JSON.stringify({ byBookId: { "asin:SECRET": { hidden: true } } }));
@@ -80,13 +102,14 @@ describe("agent representations", () => {
       const result = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(readdirSync(join(root, "dist/processed")), ["reading.json"]);
-      for (const path of ["stats.json", "stats.md", "llms.txt", "processed/reading.json"]) {
+      for (const path of ["stats.json", "stats.md", "llms.txt", "processed/reading.json", "index.html"]) {
         assert.doesNotMatch(readFileSync(join(root, "dist", path), "utf8"), /Hidden title|SECRET|doc:VISIBLE/);
       }
       const stats = JSON.parse(readFileSync(join(root, "dist/stats.json"), "utf8"));
       assert.equal(stats.summary.secondsRead, 3600);
       assert.equal(stats.summary.finished, 1);
       assert.deepEqual(stats.books.map((book: { id: string }) => book.id), ["b1"]);
+      assert.match(readFileSync(join(root, "dist/index.html"), "utf8"), /<div id="root">\n<h1>[\s\S]*stats\.md[\s\S]*<\/div>/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

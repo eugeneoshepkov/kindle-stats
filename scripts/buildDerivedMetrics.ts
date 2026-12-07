@@ -70,6 +70,8 @@ type BookOverrides = {
       listed?: boolean;
       /** false: ignore Kindle's "finished" mark for this book (automatic marks can fire when a file opens at its end). */
       finished?: boolean;
+      /** ISO 639-1 code of the edition read, when the title's script doesn't tell (e.g. "de"). */
+      language?: string;
     }
   >;
 };
@@ -1441,6 +1443,18 @@ for (const [bookId, override] of Object.entries(overrides.byBookId)) {
     canonicalIds.set(bookId, overrides.byBookId[target]?.exclude ? null : target);
   }
 }
+type Interests = {
+  topics: Array<{ name: string; fiction: boolean; books: string[] }>;
+  authorAliases: Record<string, string[]>;
+};
+const interests = await readJsonIfExists<Interests>(join(rawDir, "interests.json"), { topics: [], authorAliases: {} });
+const topicByBook = new Map(interests.topics.flatMap((topic) => topic.books.map((bookId) => [bookId, topic.name] as const)));
+const languageByBook = new Map(
+  Object.entries(overrides.byBookId)
+    .filter(([, override]) => override.language)
+    .map(([bookId, override]) => [bookId, override.language!] as const)
+);
+
 const readingDatasetJson = JSON.stringify(
   buildReadingDataset({
     books: enrichedBooks.map((book) => ({ ...book, coverUrl: resolveCoverImageUrlForDisplay(book.coverUrl) })),
@@ -1458,11 +1472,26 @@ const readingDatasetJson = JSON.stringify(
       Object.entries(overrides.byBookId)
         .filter(([, override]) => override.finished === false)
         .map(([bookId]) => bookId)
-    )
+    ),
+    topics: interests.topics.map(({ name, fiction }) => ({ name, fiction })),
+    topicByBook,
+    languageByBook,
+    authorAliases: interests.authorAliases
   })
 );
 Bun.write(join(processedDir, "reading.json"), readingDatasetJson);
 Bun.write(join(publicProcessedDir, "reading.json"), readingDatasetJson);
+
+// New books from a fresh export need a topic before they show up on the Interests page.
+const unclassified = (JSON.parse(readingDatasetJson) as { books: Array<{ id: string; title: string; topic: string | null }> }).books.filter(
+  (book) => book.topic === null
+);
+if (unclassified.length > 0) {
+  console.warn(`${unclassified.length} books have no topic yet; add their ids to data/raw/interests.json:`);
+  for (const book of unclassified) {
+    console.warn(`  ${book.id}  ${book.title}`);
+  }
+}
 const analyticsEligibleBookIds = new Set(
   enrichedBooks
     .filter((book) => book.totalReadingMs > 0 || book.completionCount > 0 || book.isOwned)

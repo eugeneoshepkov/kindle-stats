@@ -11,7 +11,8 @@
       "authors": [
         "Stefan Zweig"
       ],
-      "coverUrl": "https://covers.openlibrary.org/b/id/5548285-L.jpg"
+      "coverUrl": "https://covers.openlibrary.org/b/id/5548285-L.jpg",
+      "language": "de"
     },
     "doc:QDPJRSGZNYQWER5RM3W3FJXZMES2GAAO": {
       "title": "Как читать книги",
@@ -173,7 +174,8 @@
       "title": "With My Eyes Wide Open: Miracles and Mistakes on My Way Back to KoRn"
     },
     "doc:HZGMNCMZNQZEJJ5NXOLVJ3SB2ADJMO6D": {
-      "title": "Im Westen nichts Neues"
+      "title": "Im Westen nichts Neues",
+      "language": "de"
     },
     "doc:S2S73EPIJOXGZCD3J6IJX7F45EY4V5GS": {
       "title": "Minecraft: The Unlikely Tale of Markus \"Notch\" Persson and the Game That Changed Everything"
@@ -182,7 +184,8 @@
       "title": "Billion Dollar Loser: The Epic Rise and Fall of WeWork"
     },
     "asin:B0791HV5M2": {
-      "title": "Short Stories in German for Beginners"
+      "title": "Short Stories in German for Beginners",
+      "language": "de"
     },
     "doc:WYWDHGZ5ZI4XAGVY6YBAH56PAEHSU7OI": {
       "title": "Колымские рассказы",
@@ -194,7 +197,8 @@
       "title": "Bis zur letzten Stunde: Hitlers Sekretärin erzählt ihr Leben",
       "authors": [
         "Traudl Junge"
-      ]
+      ],
+      "language": "de"
     },
     "doc:IA3IKNZU6VJI663RPKBGP5SAHHCCXXZ6": {
       "title": "Become an Effective Software Engineering Manager: How to Be the Leader Your Development Team Needs",
@@ -295,7 +299,8 @@
       "coverUrl": "https://covers.openlibrary.org/b/id/9054419-L.jpg"
     },
     "doc:I7QXHRHI36KDZDOHMBJYE4UDZ2EZV35X": {
-      "coverUrl": "https://covers.openlibrary.org/b/id/8231990-L.jpg"
+      "coverUrl": "https://covers.openlibrary.org/b/id/8231990-L.jpg",
+      "language": "de"
     },
     "doc:6V2NSPRBWQVNGWLAFEZM2XCE7GFIMMBH": {
       "coverUrl": "https://covers.openlibrary.org/b/id/11545750-L.jpg"
@@ -490,6 +495,27 @@
     },
     "doc:52117C30616C4B14A903A48823C696B3": {
       "exclude": true
+    },
+    "doc:EQ4FBTLNJYQH6DJIY4YTOTKML2TOD2CT": {
+      "language": "de"
+    },
+    "doc:2GNAC3LR2RUI4MPZE2XZ4AYIMUOI2U6X": {
+      "language": "de"
+    },
+    "asin:B0C347C5KF": {
+      "language": "de"
+    },
+    "doc:CPKKXIS3QBCT3VGGXPBZKSEETZ345KT2": {
+      "language": "de"
+    },
+    "doc:RE3VKPXRTMJBJ4ZCLU2BTSZEMMK62C3O": {
+      "language": "de"
+    },
+    "asin:B01MA3OIZ1": {
+      "language": "de"
+    },
+    "doc:Q7XCJS7QVAYEP76ZDVHPFAG4ZHPZBK2H": {
+      "language": "de"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildLibrary } from "../src/app/model";
-import { daysInclusive, monthlySeries, streaks, summarize, topBooks } from "../src/app/stats";
+import { daysInclusive, monthlySeries, rollingFourWeeks, streaks, summarize, topBooks } from "../src/app/stats";
 import {
   buildReadingDataset,
   selectReadingSessions,
@@ -65,7 +65,7 @@ function build(sessions: Array<Partial<NormalizedReadingSession>>, extra: Partia
 }
 
 function datasetBook(id: string, finishedOn: string[] = []): DatasetBook {
-  return { id, title: id, authors: [], coverUrl: null, seriesTitle: null, genres: [], finishedOn, highlights: 0, sittings: 0 };
+  return { id, title: id, authors: [], coverUrl: null, seriesTitle: null, genres: [], finishedOn, highlights: 0, sittings: 0, topic: null, language: "en" };
 }
 
 /** A dataset from [bookIndex, day, minutes] rows, as the pipeline would emit it. */
@@ -73,14 +73,16 @@ function dataset(books: DatasetBook[], rows: Array<[number, string, number]>, la
   const days = rows.map(([, day]) => day).sort();
   const firstDay = days[0];
   return {
-    version: 2,
+    version: 3,
     generatedAt: "2026-10-05T00:00:00.000Z",
     timeZone: VIENNA,
     firstDay,
     lastDay: lastDay ?? days.at(-1)!,
     books,
     days: rows.map(([book, day, minutes]) => [book, daysInclusive(firstDay, day) - 1, minutes * 60]),
-    habits: {}
+    habits: {},
+    topics: [],
+    authorAliases: {}
   };
 }
 
@@ -107,7 +109,7 @@ describe("selectReadingSessions", () => {
 });
 
 describe("buildReadingDataset", () => {
-  test("keeps read or finished books, dedupes finish dates and counts only highlights", () => {
+  test("dedupes finish dates and counts only highlights on books with enough reading", () => {
     const result = buildReadingDataset({
       books: [normalizedBook("asin:A"), normalizedBook("asin:B"), normalizedBook("asin:Unread")],
       sessions: [normalizedSession({ bookId: "asin:A", startTime: "2026-01-01T10:00:00.000Z", durationMs: 30 * MINUTE })],
@@ -123,11 +125,31 @@ describe("buildReadingDataset", () => {
       timeZone: VIENNA
     });
 
-    expect(result.books.map((book) => book.id)).toEqual(["asin:A", "asin:B"]);
+    expect(result.books.map((book) => book.id)).toEqual(["asin:A"]);
     expect(result.books[0].finishedOn).toEqual(["2026-01-05"]);
     expect(result.books[0].highlights).toBe(1);
     expect(result.days).toEqual([[0, 0, 1800]]);
     expect(result.firstDay).toBe("2026-01-01");
+  });
+
+  test("drops a book below 20 minutes from the library, overview and habits even when Kindle marks it finished", () => {
+    const sample = { bookId: "sample", startTime: "2026-01-03T10:00:00Z", durationMs: 20 * MINUTE - 1 };
+    const result = build([
+      { bookId: "kept", durationMs: 25 * MINUTE },
+      sample,
+      { ...sample, source: "deviceReadingSession" }
+    ], {
+      completions: [{ bookId: "sample", completedAt: sample.startTime, source: "readingInsights" }],
+      annotations: [{ bookId: "sample", annotationType: "kindle.highlight", noteCount: 0, highlightCount: 0, lastUpdatedAt: null }]
+    });
+
+    expect(result.books.map(({ id, highlights }) => [id, highlights])).toEqual([["kept", 0]]);
+    expect(result.days).toEqual([[0, 0, 25 * 60]]);
+    expect(summarize(buildLibrary(result), { kind: "all" })).toMatchObject({
+      totalMs: 25 * MINUTE, readingDays: 1, finished: 0
+    });
+    expect(result.habits.all.hours.flat().reduce((sum, seconds) => sum + seconds, 0)).toBe(25 * 60);
+    expect(result.habits.all.sittingCount).toBe(1);
   });
 
   test("attributes reading to the reader's local day and hour, in winter and summer time", () => {
@@ -165,13 +187,13 @@ describe("buildReadingDataset", () => {
 });
 
 describe("duplicates and exclusions", () => {
-  test("folds a duplicate's reading and finishes into its canonical book and drops excluded books", () => {
+  test("keeps exactly 20 minutes across a canonical book and its duplicate, and drops excluded books", () => {
     const result = buildReadingDataset({
       books: [normalizedBook("doc:MAIN"), normalizedBook("asin:COPY"), normalizedBook("doc:JUNK")],
       sessions: [
-        normalizedSession({ bookId: "doc:MAIN", startTime: "2026-01-01T10:00:00.000Z", durationMs: 30 * MINUTE }),
-        normalizedSession({ bookId: "asin:COPY", startTime: "2026-01-02T10:00:00.000Z", durationMs: 15 * MINUTE }),
-        normalizedSession({ bookId: "doc:JUNK", startTime: "2026-01-02T11:00:00.000Z", durationMs: 5 * MINUTE })
+        normalizedSession({ bookId: "doc:MAIN", startTime: "2026-01-01T10:00:00.000Z", durationMs: 12 * MINUTE }),
+        normalizedSession({ bookId: "asin:COPY", startTime: "2026-01-02T10:00:00.000Z", durationMs: 8 * MINUTE }),
+        normalizedSession({ bookId: "doc:JUNK", startTime: "2026-01-02T11:00:00.000Z", durationMs: 25 * MINUTE })
       ],
       completions: [{ bookId: "asin:COPY", completedAt: "2026-01-02T00:00:00Z", source: "readingInsights" }],
       annotations: [],
@@ -184,8 +206,8 @@ describe("duplicates and exclusions", () => {
 
     expect(result.books.map((book) => [book.id, book.finishedOn])).toEqual([["doc:MAIN", ["2026-01-02"]]]);
     expect(result.days).toEqual([
-      [0, 0, 1800],
-      [0, 1, 900]
+      [0, 0, 12 * 60],
+      [0, 1, 8 * 60]
     ]);
   });
 });
@@ -195,8 +217,8 @@ describe("mistaken finish marks", () => {
     const result = buildReadingDataset({
       books: [normalizedBook("doc:OPENED_AT_END"), normalizedBook("doc:REALLY_DONE")],
       sessions: [
-        normalizedSession({ bookId: "doc:OPENED_AT_END", startTime: "2026-09-21T18:00:00.000Z" }),
-        normalizedSession({ bookId: "doc:REALLY_DONE", startTime: "2026-09-21T19:00:00.000Z" })
+        normalizedSession({ bookId: "doc:OPENED_AT_END", startTime: "2026-09-21T18:00:00.000Z", durationMs: 25 * MINUTE }),
+        normalizedSession({ bookId: "doc:REALLY_DONE", startTime: "2026-09-21T19:00:00.000Z", durationMs: 25 * MINUTE })
       ],
       completions: [
         { bookId: "doc:OPENED_AT_END", completedAt: "2026-09-21T00:00:00Z", source: "readingInsights" },
@@ -285,6 +307,31 @@ describe("streaks", () => {
 });
 
 describe("period summaries", () => {
+  test("compares adjacent four-week windows, counting shared dates once and including unlisted reading", () => {
+    const library = buildLibrary(dataset([datasetBook("a")], [
+      [0, "2026-09-23", 100],
+      [0, "2026-09-24", 20],
+      [0, "2026-10-21", 30],
+      [-1, "2026-10-21", 10],
+      [-1, "2026-10-22", 15],
+      [0, "2026-11-18", 25],
+      [0, "2026-11-19", 100]
+    ]));
+
+    expect(rollingFourWeeks(library, "2026-11-18")).toEqual({
+      previous: { start: "2026-09-24", end: "2026-10-21", totalMs: 60 * MINUTE, readingDays: 2, avgPerReadingDayMs: 30 * MINUTE },
+      current: { start: "2026-10-22", end: "2026-11-18", totalMs: 40 * MINUTE, readingDays: 2, avgPerReadingDayMs: 20 * MINUTE }
+    });
+  });
+
+  test("distinguishes an inactive window from incomplete coverage", () => {
+    const library = buildLibrary(dataset([datasetBook("a")], [[0, "2026-09-24", 60]], "2026-11-18"));
+
+    expect(rollingFourWeeks(library, "2026-11-18")?.current).toMatchObject({ totalMs: 0, readingDays: 0, avgPerReadingDayMs: 0 });
+    expect(rollingFourWeeks(library, "2026-11-17")).toBeNull();
+    expect(rollingFourWeeks(library, "2026-11-19")).toBeNull();
+  });
+
   test("summarizes a year against its days in the export", () => {
     const library = buildLibrary(
       dataset(

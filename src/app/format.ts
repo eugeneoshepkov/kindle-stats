@@ -52,6 +52,10 @@ export function formatDate(value: number | string): string {
   return fullDate.format(toDate(value));
 }
 
+export function formatDateRange(start: string, end: string): string {
+  return fullDate.formatRange(parseDayKey(start), parseDayKey(end));
+}
+
 export function formatShortDate(value: number | string): string {
   return shortDate.format(toDate(value));
 }

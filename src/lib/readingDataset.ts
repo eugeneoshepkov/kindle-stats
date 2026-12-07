@@ -5,7 +5,8 @@ import type {
   NormalizedReadingSession
 } from "./types";
 
-export const READING_DATASET_VERSION = 2;
+export const READING_DATASET_VERSION = 3;
+export const MIN_BOOK_READING_MINUTES = 20;
 
 /** Kindle logs reading in page-level fragments; fragments closer than this form one sitting. */
 export const SITTING_GAP_SECONDS = 10 * 60;
@@ -29,7 +30,13 @@ export type DatasetBook = {
   finishedOn: string[];
   highlights: number;
   sittings: number;
+  /** One of the dataset's topics, or null until it is classified in data/raw/interests.json. */
+  topic: string | null;
+  /** ISO 639-1 code of the edition read ("en", "ru", "de", ...). */
+  language: string;
 };
+
+export type DatasetTopic = { name: string; fiction: boolean };
 
 /** [bookIndex, dayOffset, seconds]: reading per book per day. bookIndex -1 is reading not attributed to a listed book. */
 export type DatasetDay = [number, number, number];
@@ -60,6 +67,10 @@ export type ReadingDataset = {
   days: DatasetDay[];
   /** Keyed by "all" or a year such as "2025". */
   habits: Record<string, HabitSummary>;
+  /** Reading topics in display order. */
+  topics: DatasetTopic[];
+  /** Canonical author name → spellings of the same author in other scripts or orders. */
+  authorAliases: Record<string, string[]>;
 };
 
 export type ReadingDatasetInput = {
@@ -74,8 +85,17 @@ export type ReadingDatasetInput = {
   unlistedIds?: Set<string>;
   /** Books Kindle marked finished by mistake (an automatic mark when the file opened at its end). */
   notFinishedIds?: Set<string>;
+  topics?: DatasetTopic[];
+  topicByBook?: Map<string, string>;
+  /** Language overrides; without one, Cyrillic titles count as Russian and everything else as English. */
+  languageByBook?: Map<string, string>;
+  authorAliases?: Record<string, string[]>;
   generatedAt?: string;
 };
+
+export function detectLanguage(title: string): string {
+  return /\p{Script=Cyrillic}/u.test(title) ? "ru" : "en";
+}
 
 /**
  * Kindle exports the same reading twice: Reading Insights sessions and device reading sessions cover the same
@@ -208,14 +228,16 @@ export function buildReadingDataset(rawInput: ReadingDatasetInput): ReadingDatas
 
   const unlisted = input.unlistedIds ?? new Set<string>();
   const selected = selectReadingSessions(input.sessions);
-  const readBookIds = new Set(selected.map((session) => session.bookId));
-  const books = input.books.filter(
-    (book) => !unlisted.has(book.id) && (readBookIds.has(book.id) || finishedByBook.has(book.id))
-  );
+  const totalMsByBook = new Map<string, number>();
+  for (const session of selected) {
+    totalMsByBook.set(session.bookId, (totalMsByBook.get(session.bookId) ?? 0) + session.durationMs);
+  }
+  const meetsMinimum = (id: string) => (totalMsByBook.get(id) ?? 0) >= MIN_BOOK_READING_MINUTES * 60_000;
+  const books = input.books.filter((book) => meetsMinimum(book.id) && !unlisted.has(book.id));
   const bookIndex = new Map(books.map((book, index) => [book.id, index]));
 
   const sessions: TimedSession[] = selected
-    .filter((session) => bookIndex.has(session.bookId) || unlisted.has(session.bookId))
+    .filter((session) => bookIndex.has(session.bookId) || (unlisted.has(session.bookId) && meetsMinimum(session.bookId)))
     .map((session) => {
       const start = Date.parse(session.startTime!);
       return { book: bookIndex.get(session.bookId) ?? -1, start, end: start + session.durationMs, ms: session.durationMs };
@@ -305,10 +327,14 @@ export function buildReadingDataset(rawInput: ReadingDatasetInput): ReadingDatas
       genres: book.genres,
       finishedOn: [...(finishedByBook.get(book.id) ?? [])].sort(),
       highlights: highlightsByBook.get(book.id) ?? 0,
-      sittings: toSittings(sessionsByBook[index]).length
+      sittings: toSittings(sessionsByBook[index]).length,
+      topic: input.topicByBook?.get(book.id) ?? null,
+      language: input.languageByBook?.get(book.id) ?? detectLanguage(book.title)
     })),
     days,
-    habits
+    habits,
+    topics: input.topics ?? [],
+    authorAliases: input.authorAliases ?? {}
   };
 }
 

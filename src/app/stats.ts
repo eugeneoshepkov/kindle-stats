@@ -44,6 +44,30 @@ export function dailyTotals(entries: DayEntry[]): Map<string, number> {
   return totals;
 }
 
+function readingTime(daily: Map<string, number>) {
+  const totalMs = [...daily.values()].reduce((sum, ms) => sum + ms, 0);
+  const readingDays = daily.size;
+  return { totalMs, readingDays, avgPerReadingDayMs: readingDays > 0 ? totalMs / readingDays : 0 };
+}
+
+/** Two complete, adjacent 28-day windows ending on the supplied day in the export. */
+export function rollingFourWeeks(library: Library, endDay: string) {
+  const currentStart = dayAfter(endDay, -27);
+  const previousStart = dayAfter(currentStart, -28);
+  if (previousStart < library.firstDay || endDay > library.lastDay || !library.entries.length) {
+    return null;
+  }
+
+  const windowSummary = (start: string, end: string) => {
+    const entries = library.entries.filter((entry) => entry.day >= start && entry.day <= end);
+    return { start, end, ...readingTime(dailyTotals(entries)) };
+  };
+  return {
+    previous: windowSummary(previousStart, dayAfter(currentStart, -1)),
+    current: windowSummary(currentStart, endDay)
+  };
+}
+
 /**
  * Longest run of consecutive reading days, plus the run still alive at `today`
  * (one that ended yesterday is still alive: today may not be over yet).
@@ -95,15 +119,12 @@ export function summarize(library: Library, period: Period): PeriodSummary {
   const entries = entriesIn(library, period);
   const daily = dailyTotals(entries);
   const bounds = periodBounds(library, period);
-  const totalMs = entries.reduce((sum, entry) => sum + entry.ms, 0);
   const { longest, current } = streaks(daily.keys(), library.lastDay);
 
   return {
-    totalMs,
-    readingDays: daily.size,
+    ...readingTime(daily),
     periodDays: bounds ? daysInclusive(bounds.start, bounds.end) : 0,
     finished: finishesIn(library, period).length,
-    avgPerReadingDayMs: daily.size > 0 ? totalMs / daily.size : 0,
     longestStreak: longest,
     currentStreak: bounds && bounds.end === library.lastDay ? current : null
   };

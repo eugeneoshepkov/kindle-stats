@@ -6,10 +6,12 @@ import { BookDrawer } from "./components/BookDrawer";
 import { BooksView } from "./views/BooksView";
 import { FinishedView } from "./views/FinishedView";
 import { HabitsView } from "./views/HabitsView";
+import { InterestsView } from "./views/InterestsView";
 import { OverviewView } from "./views/OverviewView";
 
 const VIEW_LABEL: Record<View, string> = {
   overview: "Overview",
+  interests: "Interests",
   books: "Books",
   habits: "Habits",
   finished: "Finished"
@@ -128,6 +130,8 @@ export default function App() {
           <div className="page">
             <p className="muted">Loading reading data…</p>
           </div>
+        ) : route.view === "interests" ? (
+          <InterestsView library={library} route={route} update={update} />
         ) : route.view === "books" ? (
           <BooksView library={library} route={route} update={update} />
         ) : route.view === "habits" ? (

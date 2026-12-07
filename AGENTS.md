@@ -80,11 +80,11 @@ Additional event-level JSON files are also written for specific analytics famili
 
 ## Dashboard Data (`reading.json`)
 
-`buildDerivedMetrics.ts` writes `reading.json` via `src/lib/readingDataset.ts`. It holds every book you opened or finished (resolved title, authors, cover, finish dates, highlight and sitting counts), reading time per book per day, and per-period habit summaries (weekday x hour grid, sitting-length bins). Everything is aggregated in the reader's time zone (`READING_TIME_ZONE`, default: the machine's zone), so every visitor sees the reader's own clock, and the file holds no session timestamps.
+`buildDerivedMetrics.ts` writes `reading.json` via `src/lib/readingDataset.ts`. A book enters the dashboard once its recorded sessions total at least 20 minutes across all dates and linked copies. The cutoff applies to all views, totals, finishes and habits. The dataset holds book metadata, reading time per book per day, and per-period habit summaries (weekday x hour grid, sitting-length bins). Everything is aggregated in the reader's time zone (`READING_TIME_ZONE`, default: the machine's zone), so every visitor sees the reader's own clock, and the file holds no session timestamps.
 
 Reading time comes from **one** session source. Kindle logs the same reading twice, in `Kindle.reading-insights-sessions_with_adjustments.csv` and in `Kindle.Devices.ReadingSession.csv`, so summing both doubles every total. Reading Insights is the source of truth; device sessions only fill the day or so after its last session. Highlights count only `kindle.highlight` rows in Whispersync; most Whispersync rows are sync markers (last read position and similar), not annotations.
 
-The UI has four views: Overview (period stats, monthly chart, calendar, currently reading, year by year), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
+The UI has five views: Overview (period stats, monthly chart, calendar, currently reading, year by year), Interests (topics, languages by year, favorite authors, how reading shifted), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
 
 - `title`, `authors`: replace what Kindle and the catalog lookups produced
 - `coverUrl`: a verified cover URL, or `""` for no cover (the app shows a neutral placeholder, which beats a wrong cover)
@@ -92,7 +92,10 @@ The UI has four views: Overview (period stats, monthly chart, calendar, currentl
 - `exclude: true`: not a book; drop it and its reading
 - `listed: false`: keep the reading in totals but don't list it as a book (Kindle's `title:untitled` catch-all is one)
 - `finished: false`: ignore Kindle's finished mark. Kindle marks books finished manually (`_MANUAL` in `Kindle.UserUniqueTitlesCompleted.csv`) or automatically (`_AUTOMATIC`); automatic marks can fire when a file opens at its end
+- `language`: ISO 639-1 code of the edition read, when the title doesn't tell (Cyrillic titles count as `ru`, everything else as `en`)
 - `hidden: true`: leave the book out of the public build only
+
+`data/raw/interests.json` holds the Interests page's topic grouping (each topic: `name`, `fiction`, `books` as book ids) and `authorAliases` (canonical name to spellings in other scripts). The topics are a hand-made grouping, not Kindle data. `bun run metrics` lists books without a topic; add them so new exports keep the page complete.
 
 Without a manual title or author, `src/lib/bookNames.ts` cleans names automatically: "Last, First" becomes "First Last", credentials and "Unknown" are dropped, and store edition tags and "A Novel" subtitles are removed.
 
