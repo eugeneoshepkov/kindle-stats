@@ -13,8 +13,10 @@ export type Route = {
   query: string;
 };
 
-function parseHash(hash: string): Route {
-  const [path, search = ""] = hash.replace(/^#\/?/, "").split("?");
+export function parseRoute({ pathname, search: queryString, hash }: Pick<Location, "pathname" | "search" | "hash">): Route {
+  const [path, search = ""] = /^\/wrapped(?:\/|\.html)?$/.test(pathname)
+    ? ["wrapped", queryString]
+    : hash.replace(/^#\/?/, "").split("?");
   const params = new URLSearchParams(search);
   const year = Number(params.get("year"));
 
@@ -38,27 +40,29 @@ export function routeHref(route: Route): string {
     params.set("book", route.book);
   }
   const search = params.toString();
-  return `#/${route.view}${search ? `?${search}` : ""}`;
+  const path = route.view === "wrapped" ? "/wrapped" : `/#/${route.view}`;
+  return `${path}${search ? `?${search}` : ""}`;
 }
 
-/** App state lives in the URL hash, so every view, filter and open book can be bookmarked and survives reloads. */
 export function useRoute(): [Route, (patch: Partial<Route>, options?: { replace?: boolean }) => void] {
-  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState(() => parseRoute(window.location));
 
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
+    const onChange = () => setRoute(parseRoute(window.location));
+    window.addEventListener("popstate", onChange);
     window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
+    return () => {
+      window.removeEventListener("popstate", onChange);
+      window.removeEventListener("hashchange", onChange);
+    };
   }, []);
 
   const update = useCallback((patch: Partial<Route>, options?: { replace?: boolean }) => {
-    const next = routeHref({ ...parseHash(window.location.hash), ...patch });
-    if (options?.replace) {
-      window.history.replaceState(null, "", next);
-      setRoute(parseHash(next));
-    } else {
-      window.location.hash = next;
-    }
+    const next = { ...parseRoute(window.location), ...patch };
+    const href = routeHref(next);
+    if (options?.replace) window.history.replaceState(null, "", href);
+    else window.history.pushState(null, "", href);
+    setRoute(next);
   }, []);
 
   return [route, update];

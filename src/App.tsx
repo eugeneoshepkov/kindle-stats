@@ -76,7 +76,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <a className="brand" href="#/overview">
+          <a className="brand" href="/#/overview">
             Kindle Stats
           </a>
           <nav className="nav" aria-label="Sections">
