@@ -1,16 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { formatCount, formatDateRange, formatDuration, formatHours, formatMonth, formatMonthYear, joinAuthors } from "../app/format";
 import type { Library } from "../app/model";
 import type { Route } from "../app/router";
 import { wrapped2026 } from "../app/stats";
 import { BarChart } from "../components/BarChart";
-import { BookCover, EmptyState } from "../components/ui";
+import { EmptyState, GlowingCover } from "../components/ui";
 // Shared Wrapped styles come first, so the section stylesheets can override them.
 import "./wrapped.css";
 import { WrappedCover } from "./WrappedCover";
-import { WrappedDetails } from "./WrappedDetails";
+import { BreakCard, DiscoveryCard, PaceCard } from "./WrappedDetails";
 import { WrappedFinished } from "./WrappedFinished";
-import { WrappedInsights } from "./WrappedInsights";
+import { CompanionCard, HoursCard, LanguagesCard, PeakDayCard, PeakWeekCard } from "./WrappedInsights";
 
 /** "Up 32%" for time, "5 more" for counts, measured against the same dates in 2025. */
 function Change({ current, previous, percent }: { current: number; previous: number; percent?: boolean }) {
@@ -44,6 +44,30 @@ function RollingNumber({ value }: { value: string }) {
   );
 }
 
+/** A numbered break between groups of cards, so the long scroll reads in parts. */
+function Chapter({ index, name, title, children }: { index: string; name: string; title: string; children: ReactNode }) {
+  const id = `wrapped-chapter-${index}`;
+  return (
+    <section className="wrapped-chapter" aria-labelledby={id}>
+      <header className="wrapped-chapter-head" data-reveal>
+        <p className="wrapped-chapter-name"><span>{index}</span>{name}</p>
+        <h2 id={id}>{title}</h2>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** Tells the card under the pointer where the pointer is, for the stylesheet's spotlight. */
+function trackSpotlight(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse") return;
+  const card = (event.target as Element).closest<HTMLElement>(".card");
+  if (!card) return;
+  const box = card.getBoundingClientRect();
+  card.style.setProperty("--spot-x", `${event.clientX - box.left}px`);
+  card.style.setProperty("--spot-y", `${event.clientY - box.top}px`);
+}
+
 export function WrappedView({ library, update }: { library: Library; update: (patch: Partial<Route>) => void }) {
   const article = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -72,7 +96,7 @@ export function WrappedView({ library, update }: { library: Library; update: (pa
   const { longestStreak: streak, previous } = recap;
   const openBook = (id: string) => update({ book: id });
   return (
-    <article className="page wrapped" ref={article} aria-labelledby="wrapped-title">
+    <article className="page wrapped" ref={article} aria-labelledby="wrapped-title" onPointerMove={trackSpotlight}>
       <WrappedCover topBooks={recap.topBooks} days={recap.days} start={recap.start} end={recap.end} onOpenBook={openBook} />
 
       <dl className="wrapped-totals" data-reveal aria-label="My reading totals for 2026">
@@ -96,33 +120,11 @@ export function WrappedView({ library, update }: { library: Library; update: (pa
         </p>
       )}
 
-      <div className="wrapped-bento">
-        <section className="card wrapped-shelf" data-reveal>
-          <h2 className="card-title">Most-read books</h2>
-          {recap.topBooks.length > 0 ? (
-            <ol className="wrapped-ranks">
-              {recap.topBooks.map(({ book, ms }, index) => (
-                <li key={book.id} style={{ animationDelay: `${index * 190}ms` }}>
-                  <button type="button" onClick={() => openBook(book.id)}>
-                    <BookCover book={book} size="medium" />
-                    <span className="wrapped-book">
-                      <strong>{book.title}</strong>
-                      <span>{joinAuthors(book.authors)}</span>
-                      <span className="wrapped-track" aria-hidden="true">
-                        <span style={{ width: `${(ms / recap.topBooks[0].ms) * 100}%`, animationDelay: `${index * 190}ms` }} />
-                      </span>
-                    </span>
-                    <span className="wrapped-duration">{formatHours(ms)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : <EmptyState>This snapshot has no listed books with recorded reading time in 2026.</EmptyState>}
-        </section>
-
-        <div className="wrapped-stack">
+      {/* Each row pairs a card with a stack of two whose heights roughly match it, so no card is left with a gap. */}
+      <Chapter index="01" name="Rhythm" title="How the year went">
+        <div className="wrapped-bento">
           <section className="card wrapped-months" data-reveal>
-            <h2 className="card-title">Reading by month</h2>
+            <h3 className="card-title">Reading by month</h3>
             {recap.peakMonth ? (
               <>
                 <p className="card-subtitle">My busiest month was {formatMonthYear(recap.peakMonth.key)} with {formatDuration(recap.peakMonth.value)} of reading.</p>
@@ -133,28 +135,65 @@ export function WrappedView({ library, update }: { library: Library; update: (pa
                   tickLabel={formatMonth}
                   formatValue={formatHours}
                   seriesName="Reading time"
-                  height={244}
+                  height={280}
                 />
               </>
             ) : <EmptyState>No timed reading recorded for these months.</EmptyState>}
           </section>
-          {streak && (
-            <section className="card wrapped-streak" data-reveal>
-              <div>
-                <h2 className="card-title">Longest streak</h2>
-                <p className="wrapped-figure"><RollingNumber value={formatCount(streak.length)} /> {streak.length === 1 ? "day" : "days"}</p>
-                <p className="card-subtitle">{formatDateRange(streak.start, streak.end)}</p>
-              </div>
-              <div className="wrapped-cells" aria-hidden="true">
-                {Array.from({ length: streak.length }, (_, i) => <span key={i} style={{ animationDelay: `${Math.round(1650 * i / streak.length)}ms` }} />)}
-              </div>
-            </section>
-          )}
+          <div className="wrapped-stack">
+            {streak && (
+              <section className="card wrapped-streak" data-reveal>
+                <div>
+                  <h3 className="card-title">Longest streak</h3>
+                  <p className="wrapped-figure"><RollingNumber value={formatCount(streak.length)} /> {streak.length === 1 ? "day" : "days"}</p>
+                  <p className="card-subtitle">{formatDateRange(streak.start, streak.end)}</p>
+                </div>
+                <div className="wrapped-cells" aria-hidden="true">
+                  {Array.from({ length: streak.length }, (_, i) => <span key={i} style={{ animationDelay: `${Math.round(1650 * i / streak.length)}ms` }} />)}
+                </div>
+              </section>
+            )}
+            <BreakCard recap={recap} />
+          </div>
+          <HoursCard peakHours={recap.peakHours} timeZone={library.timeZone} />
+          <div className="wrapped-stack">
+            <PeakDayCard recap={recap} onOpenBook={openBook} />
+            <PeakWeekCard peakWeek={recap.peakWeek} />
+          </div>
         </div>
-      </div>
-      <WrappedInsights recap={recap} timeZone={library.timeZone} onOpenBook={openBook} />
-      <WrappedDetails recap={recap} onOpenBook={openBook} />
-      {recap.finishedBooks.length > 0 && <WrappedFinished books={recap.finishedBooks} onOpenBook={openBook} />}
+      </Chapter>
+
+      <Chapter index="02" name="Books" title="What I read">
+        <div className="wrapped-bento">
+          <section className="card wrapped-shelf" data-reveal>
+            <h3 className="card-title">Most-read books</h3>
+            {recap.topBooks.length > 0 ? (
+              <ol className="wrapped-ranks">
+                {recap.topBooks.map(({ book, ms }, index) => (
+                  <li key={book.id} style={{ animationDelay: `${index * 190}ms` }}>
+                    <button type="button" onClick={() => openBook(book.id)}>
+                      <GlowingCover book={book} size="medium" />
+                      <span className="wrapped-book">
+                        <strong>{book.title}</strong>
+                        <span>{joinAuthors(book.authors)}</span>
+                        <span className="wrapped-track" aria-hidden="true">
+                          <span style={{ width: `${(ms / recap.topBooks[0].ms) * 100}%`, animationDelay: `${index * 190}ms` }} />
+                        </span>
+                      </span>
+                      <span className="wrapped-duration">{formatHours(ms)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : <EmptyState>This snapshot has no listed books with recorded reading time in 2026.</EmptyState>}
+          </section>
+          <PaceCard pace={recap.pace} onOpenBook={openBook} />
+          <LanguagesCard languages={recap.languages} />
+          <DiscoveryCard discovery={recap.discovery} end={recap.end} />
+          <CompanionCard companion={recap.mostReadDaysBook} onOpenBook={openBook} />
+        </div>
+        {recap.finishedBooks.length > 0 && <WrappedFinished books={recap.finishedBooks} onOpenBook={openBook} />}
+      </Chapter>
     </article>
   );
 }

@@ -17,11 +17,23 @@
 .wrapped-language-list .wrapped-track { grid-column: 1 / -1; }
 
 .wrapped-week .chart-frame { margin-top: 20px; }
+.wrapped .wrapped-day-book .cover-glow { --glow-blur: 18px; --glow-strength: 0.5; }
+
+/* The full-width feature that closes the bento: the book on the left, how long it stayed on the right. */
+.wrapped .wrapped-companion {
+  --lit: 18%;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 32px;
+}
+.wrapped-companion .card-title { grid-column: 1 / -1; }
 .wrapped-companion-book {
   display: flex;
   align-items: center;
-  gap: 20px;
-  margin: 20px 0 16px;
+  gap: 24px;
+  margin-top: 20px;
   padding: 0;
   border: 0;
   background: none;
@@ -29,6 +41,15 @@
   cursor: pointer;
   width: 100%;
 }
+.wrapped-companion-book .cover-glow { --glow-blur: 32px; --glow-strength: 0.75; }
 .wrapped-companion-book .cover { width: clamp(72px, 12vw, 104px); height: auto; aspect-ratio: 2 / 3; }
-.wrapped-companion-book strong { font-size: clamp(20px, 2.4vw, 30px); line-height: 1.15; }
+.wrapped-companion-book strong { font-size: clamp(20px, 2.4vw, 30px); line-height: 1.15; text-wrap: balance; }
 .wrapped-companion-book:hover strong { text-decoration: underline; }
+.wrapped-companion-stats { text-align: right; }
+.wrapped-companion-stats .wrapped-copy { max-width: 34ch; margin-left: auto; text-wrap: pretty; }
+
+@media (max-width: 800px) {
+  .wrapped .wrapped-companion { grid-template-columns: minmax(0, 1fr); }
+  .wrapped-companion-stats { margin-top: 20px; text-align: left; }
+  .wrapped-companion-stats .wrapped-copy { margin-left: 0; }
+}

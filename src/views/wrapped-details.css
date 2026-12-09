@@ -1,6 +1,10 @@
 .wrapped .wrapped-pace { --lit: 70%; display: flex; flex-direction: column; }
-.wrapped-pace-list { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; list-style: none; margin: 16px -8px -8px; padding: 0; }
+/* Three equal bands with hairlines between them, so when a taller neighbour stretches the card the space reads as structure. */
+.wrapped-pace-list { flex: 1; display: flex; flex-direction: column; list-style: none; margin: 12px -8px -8px; padding: 0; }
+.wrapped-pace-list li { position: relative; flex: 1; display: flex; align-items: center; padding: 4px 0; }
+.wrapped-pace-list li + li::before { content: ""; position: absolute; top: 0; inset-inline: 8px; height: 1px; background: var(--border); }
 .wrapped-pace-row { align-items: center; }
+.wrapped-pace-row .cover-glow { --glow-blur: 18px; --glow-strength: 0.5; }
 .wrapped-pace-label { margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--neon-hot); }
 .wrapped-pace-value { display: grid; gap: 2px; justify-items: end; text-align: right; font-size: 13px; color: var(--text-muted); }
 .wrapped-pace-value strong { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--neon-core); white-space: nowrap; text-shadow: 0 0 18px rgb(57 135 229 / 0.8); }
@@ -29,7 +33,7 @@
 
 @media (max-width: 640px) {
   .wrapped-pace-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; row-gap: 8px; }
-  .wrapped-pace-row .cover { grid-row: 1 / span 2; }
+  .wrapped-pace-row .cover-glow { grid-row: 1 / span 2; }
   .wrapped-pace-value { justify-items: start; text-align: left; }
   .wrapped-minis { gap: 8px; }
   .wrapped-minis dd { font-size: 14px; }

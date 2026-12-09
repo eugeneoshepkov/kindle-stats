@@ -12,8 +12,8 @@
   grid-auto-flow: column;
   grid-auto-columns: 128px;
   gap: 16px;
-  margin: 0 -24px -8px;
-  padding: 4px 24px 16px;
+  margin: -12px -24px -8px;
+  padding: 16px 24px;
   list-style: none;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -39,18 +39,15 @@
   color: var(--text-muted);
   cursor: pointer;
 }
-.wrapped-finished-book .cover {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  margin-bottom: 10px;
-  transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
-}
+.wrapped-finished-book .cover-glow { --glow-blur: 28px; --glow-reach: 1.16; margin-bottom: 10px; transition: transform 150ms var(--ease); }
+.wrapped-finished-book .cover-glow-light { opacity: 0; transition: opacity 250ms var(--ease); }
+.wrapped-finished-book .cover { width: 100%; height: auto; aspect-ratio: 2 / 3; transition: box-shadow 150ms var(--ease); }
+.wrapped-finished-book:hover .cover-glow,
+.wrapped-finished-book:focus-visible .cover-glow { transform: translateY(-3px); }
+.wrapped-finished-book:hover .cover-glow-light,
+.wrapped-finished-book:focus-visible .cover-glow-light { opacity: 0.85; }
 .wrapped-finished-book:hover .cover,
-.wrapped-finished-book:focus-visible .cover {
-  transform: translateY(-3px);
-  box-shadow: 0 0 0 1px rgb(185 217 255 / 0.6), 0 0 28px rgb(76 157 255 / 0.5);
-}
+.wrapped-finished-book:focus-visible .cover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
 .wrapped-finished-book:focus-visible { outline: none; }
 .wrapped-finished-date { font-weight: 500; color: var(--neon-hot); }
 .wrapped-finished-book strong {

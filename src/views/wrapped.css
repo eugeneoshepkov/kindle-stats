@@ -6,12 +6,37 @@
   --glow: drop-shadow(0 0 8px rgb(57 135 229 / 0.7));
 }
 
-/* A lit top edge, with its light falling into the card. --lit is where along the edge it is brightest. */
+/* --spot fades the pointer's spotlight in and out; registered so it can transition. */
+@property --spot { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+/* A lit top edge, with its light falling into the card. --lit is where along the edge it is brightest.
+   Under a mouse, a spotlight follows the pointer (--spot-x/--spot-y, set by WrappedView). */
 .wrapped .card {
   --lit: 24%;
   position: relative;
   padding: 24px;
-  background: radial-gradient(80% 200px at var(--lit) 0, rgb(57 135 229 / 0.16), transparent), #131312;
+  background:
+    radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 0px), rgb(76 157 255 / calc(0.13 * var(--spot))), transparent 70%),
+    radial-gradient(80% 200px at var(--lit) 0, rgb(57 135 229 / 0.16), transparent),
+    #131312;
+}
+/* The border catches the spotlight too: a ring the width of the border, lit nearest the pointer. */
+.wrapped .card::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 0px), rgb(140 196 255 / calc(0.9 * var(--spot))), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .wrapped .card { transition: --spot 300ms var(--ease); }
+  .wrapped .card:hover { --spot: 1; }
 }
 .wrapped .card::before {
   content: "";
@@ -61,6 +86,45 @@
 /* Only the final digit sets the width, so a "1" isn't spaced like the "8" that rolled past. */
 .wrapped-reel > span:not(:last-child) { width: 0; align-self: center; }
 
+/* A chapter: a numbered name on a rule, then a heading lit from the top left. */
+.wrapped-chapter { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+.wrapped-chapter-head { display: grid; gap: 8px; padding-bottom: 8px; }
+.wrapped-chapter-name { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 500; color: var(--neon-hot); }
+.wrapped-chapter-name span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wrapped-chapter-name::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent); }
+.wrapped-chapter-head h2 {
+  width: fit-content;
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #fff 30%, rgb(255 255 255 / 0.45));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* GlowingCover: a blurred copy of the cover spills the book's colours onto the card.
+   --glow-blur and --glow-strength set how far and how bright, per place. */
+/* overflow and white-space reset what text rules for spans (like the shelf's ellipsis) would otherwise clip. */
+.wrapped .cover-glow { position: relative; display: block; flex: none; isolation: isolate; overflow: visible; white-space: normal; }
+.wrapped .cover-glow-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  filter: blur(var(--glow-blur, 16px)) saturate(1.8) brightness(1.15);
+  opacity: var(--glow-strength, 0.45);
+  transform: scale(var(--glow-reach, 1.08));
+  pointer-events: none;
+}
+.wrapped-ranks .cover-glow { --glow-blur: 14px; --glow-strength: 0.35; }
+/* Keeps the light inside the card it belongs to; clipping at the border box still shows the lit rim. */
+.wrapped .card:has(.cover-glow) { clip-path: inset(0 round var(--radius)); }
+
 .wrapped-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .wrapped-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .wrapped-stack > .card { flex: 1 1 auto; }
@@ -98,7 +162,10 @@
   transform-origin: left;
 }
 
-.wrapped-months .chart-frame { margin-top: 20px; }
+/* Pins the chart to the bottom, so a taller neighbour leaves the space above it, not below. */
+.wrapped-months { display: flex; flex-direction: column; }
+.wrapped-months .card-subtitle { margin-bottom: 20px; }
+.wrapped-months .chart-frame { margin-top: auto; }
 .wrapped :is(.wrapped-months, .wrapped-week) .bar-primary { fill: url(#wrapped-bar); filter: var(--glow); }
 
 .wrapped-streak { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 32px; }
@@ -113,6 +180,8 @@
   .wrapped :is(.wrapped-months, .wrapped-week) .bar-primary { transform-box: fill-box; transform-origin: center bottom; animation: wrapped-grow 3000ms cubic-bezier(0.2, 0.68, 0.2, 1) backwards; }
   .wrapped-cells span { animation: wrapped-ignite 1200ms ease-out backwards; }
   .wrapped-spoke { stroke-dasharray: 1; animation: wrapped-draw 2100ms ease-out backwards; }
+  .wrapped-chapter-head > * { animation: wrapped-shelve 1100ms cubic-bezier(0.2, 0.75, 0.22, 1) backwards; }
+  .wrapped-chapter-head h2 { animation-delay: 140ms; }
   .wrapped [data-reveal]:not([data-in-view]) * { animation-play-state: paused; }
 }
 @keyframes wrapped-roll { from { transform: translateY(0); } }
@@ -126,6 +195,7 @@
   .wrapped-bento { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .wrapped-chapter { margin-top: 24px; }
   .wrapped .card { padding: 16px; }
   .wrapped-totals { gap: 8px; }
   .wrapped-totals .card { padding: 12px; }

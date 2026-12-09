@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatCount, formatHours, formatShortDate, joinAuthors } from "../app/format";
 import type { wrapped2026 } from "../app/stats";
-import { BookCover } from "../components/ui";
+import { GlowingCover } from "../components/ui";
 import "./wrapped-finished.css";
 
 type FinishedBook = NonNullable<ReturnType<typeof wrapped2026>>["finishedBooks"][number];
@@ -39,7 +39,7 @@ export function WrappedFinished({ books, onOpenBook }: { books: FinishedBook[]; 
     <section className="card wrapped-finished" data-reveal>
       <header className="card-header">
         <div>
-          <h2 className="card-title">Finished in 2026</h2>
+          <h3 className="card-title">Finished in 2026</h3>
           <p className="card-subtitle">{formatCount(books.length)} {books.length === 1 ? "book" : "books"}, in the order I finished them</p>
         </div>
         {!(edges.start && edges.end) && (
@@ -65,7 +65,7 @@ export function WrappedFinished({ books, onOpenBook }: { books: FinishedBook[]; 
         {books.map(({ book, date, ms }, index) => (
           <li key={`${book.id}-${date}`} style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}>
             <button type="button" className="wrapped-finished-book" onClick={() => onOpenBook(book.id)}>
-              <BookCover book={book} size="large" />
+              <GlowingCover book={book} size="large" />
               <time className="wrapped-finished-date" dateTime={date}>{formatShortDate(date)}</time>
               <strong>{book.title}</strong>
               <span>{joinAuthors(book.authors)}</span>

@@ -226,6 +226,19 @@ export function BookCover({ book, size = "medium" }: { book: Book; size?: "small
   );
 }
 
+/** A cover that casts its own colours: a blurred copy of the image sits behind it (styled in Wrapped). */
+export function GlowingCover({ book, size }: { book: Book; size?: "small" | "medium" | "large" }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="cover-glow">
+      {book.coverUrl && !failed && (
+        <img className="cover-glow-light" src={book.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      )}
+      <BookCover book={book} size={size} />
+    </span>
+  );
+}
+
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }

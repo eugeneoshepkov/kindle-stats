@@ -3,7 +3,7 @@ import { formatDate, formatDateRange, formatDuration, formatHours } from "../app
 import type { Book } from "../app/model";
 import { useElementWidth } from "../components/chartUtils";
 import { Tooltip } from "../components/Tooltip";
-import { BookCover } from "../components/ui";
+import { BookCover, GlowingCover } from "../components/ui";
 import "./wrapped-cover.css";
 
 type Day = { day: string; ms: number };
@@ -98,7 +98,8 @@ export function WrappedCover({ topBooks, days, start, end, onOpenBook }: Wrapped
             <div className="wrapped-stage" aria-hidden="true">
               {topBooks.slice(0, 3).map(({ book }, index) => (
                 <div key={book.id} className={`wrapped-volume wrapped-volume-${index + 1}`}>
-                  <BookCover book={book} size="large" />
+                  {/* Only the lead casts its colours; three would muddy the stage light. */}
+                  {index === 0 ? <GlowingCover book={book} size="large" /> : <BookCover book={book} size="large" />}
                 </div>
               ))}
             </div>

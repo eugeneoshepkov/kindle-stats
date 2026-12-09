@@ -75,10 +75,11 @@
   background: var(--surface-sunken);
   transform: translateX(var(--slide)) rotateY(var(--turn)) scale(var(--scale));
 }
-.wrapped-volume-1 { --slide: -50%; --turn: 0deg; --scale: 1; z-index: 2; box-shadow: 0 0 0 1px rgb(185 217 255 / 0.5), 0 0 40px rgb(76 157 255 / 0.45); }
+.wrapped-volume-1 { --slide: -50%; --turn: 0deg; --scale: 1; z-index: 2; box-shadow: 0 0 0 1px rgb(185 217 255 / 0.5); }
 .wrapped-volume-2 { --slide: -122%; --turn: 32deg; --scale: 0.84; z-index: 1; }
 .wrapped-volume-3 { --slide: 22%; --turn: -32deg; --scale: 0.84; z-index: 1; }
 .wrapped-volume .cover { width: 100%; height: 100%; }
+.wrapped-volume .cover-glow { --glow-blur: 40px; --glow-strength: 0.8; --glow-reach: 1.2; height: 100%; }
 
 .wrapped-credit { margin-top: 20px; text-align: center; font-size: 13px; color: var(--text-secondary); }
 .wrapped-credit button {
