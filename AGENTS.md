@@ -84,7 +84,7 @@ Additional event-level JSON files are also written for specific analytics famili
 
 Reading time comes from **one** session source. Kindle logs the same reading twice, in `Kindle.reading-insights-sessions_with_adjustments.csv` and in `Kindle.Devices.ReadingSession.csv`, so summing both doubles every total. Reading Insights is the source of truth; device sessions only fill the day or so after its last session. Highlights count only `kindle.highlight` rows in Whispersync; most Whispersync rows are sync markers (last read position and similar), not annotations.
 
-The UI has six views: Overview (period stats, monthly chart, calendar, currently reading or, with nothing in progress, the latest books finished or stopped, year by year), 2026 Wrapped (a neon recap of the year; `App.tsx` forces the dark theme there, so its styles have no light values), Interests (topics, languages by year, favorite authors, how reading shifted), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since, unless `stoppedOn` (below) marks it stopped. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
+The UI has six views: Overview (period stats, monthly chart, calendar, currently reading or, with nothing in progress, the latest books finished or stopped, year by year), 2026 Wrapped (a neon recap of the year at `/wrapped`, with its own link preview in `wrapped.html`; `App.tsx` forces the dark theme there, so its styles have no light values), Interests (topics, languages by year, favorite authors, how reading shifted), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since, unless `stoppedOn` (below) marks it stopped. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
 
 - `title`, `authors`: replace what Kindle and the catalog lookups produced
 - `coverUrl`: a verified cover URL, or `""` for no cover (the app shows a neutral placeholder, which beats a wrong cover)
@@ -113,12 +113,17 @@ It is deployed to https://read.eone.work as the Cloudflare Worker `read-eone-wor
 
 The public preparation step also generates `dist/stats.json`, `dist/stats.md`, and `dist/llms.txt` via `src/lib/agentStats.ts`. Always generate them from `toPublicDataset`'s filtered result, never from the local dataset directly. They share the UI's summary/status calculations, use seconds for durations, and carry snapshot coverage and metric definitions. `src/worker.ts` serves them directly or negotiates Markdown/JSON at `/` using `Accept` or `?format=md|json`. Keep ordinary browser requests on HTML, and preserve `Vary: Accept` on negotiated responses. Hash-based UI filters are not server API parameters.
 
+### Instagram story
+
+`/wrapped/story` (`wrapped/story.html`, `src/views/WrappedStory.tsx`) plays a 9:16 animated story of the year and shares `public/wrapped-2026-story.mp4` through the phone's share sheet. `bun run story` records that video from the public build (so hidden books stay out): it serves `dist/`, opens `/wrapped/story?record` in Google Chrome at 1080x1920, steps every animation frame by frame and encodes 12 s at 30 fps with ffmpeg. Re-record it after a new export, before deploying. Every animation in the story counts its delay from the frame's first paint, so the recorder can seek them all to the same moment; keep new animations that way.
+
 ## Updating With A New Export
 
 To refresh the project with a newer Amazon export:
 
 1. Add the new archive to `data/exports/`. Keep the older exports there too.
 2. Run `bun run ingest` (or `bun run snapshot`).
+3. Run `bun run story` to re-record the Instagram story video, then deploy.
 
 The extractor reads every `.zip` in `data/exports/`, ordered by export date (the newest file inside each archive, not the file's mtime), and merges them:
 

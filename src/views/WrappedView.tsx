@@ -9,6 +9,7 @@ import { EmptyState, GlowingCover } from "../components/ui";
 import "./wrapped.css";
 import { WrappedCover } from "./WrappedCover";
 import { BreakCard, DiscoveryCard, PaceCard } from "./WrappedDetails";
+import { RollingNumber } from "./RollingNumber";
 import { WrappedFinished } from "./WrappedFinished";
 import { CompanionCard, HoursCard, LanguagesCard, PeakDayCard, PeakWeekCard } from "./WrappedInsights";
 
@@ -21,27 +22,6 @@ function Change({ current, previous, percent }: { current: number; previous: num
   return percent
     ? <><strong>{change > 0 ? "Up" : "Down"} {amount}</strong> on 2025</>
     : <><strong>{amount} {change > 0 ? "more" : "fewer"}</strong> than 2025</>;
-}
-
-function RollingNumber({ value }: { value: string }) {
-  return (
-    <>
-      <span className="visually-hidden">{value}</span>
-      <span className="wrapped-number" aria-hidden="true">
-        {Array.from(value, (character, index) => {
-          if (!/\d/.test(character)) return character;
-          const digit = Number(character);
-          return (
-            <span className="wrapped-digit" key={index}>
-              <span className="wrapped-reel" style={{ animationDelay: `${index * 140}ms` }}>
-                {[3, 2, 1, 0].map((offset) => <span key={offset}>{(digit + 10 - offset) % 10}</span>)}
-              </span>
-            </span>
-          );
-        })}
-      </span>
-    </>
-  );
 }
 
 /** A numbered break between groups of cards, so the long scroll reads in parts. */

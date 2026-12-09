@@ -1,0 +1,147 @@
+/* The story page: a 9:16 frame on black with the controls underneath. Inside the frame everything is in
+   container units (cqw = 1% of its width, cqh = 1% of its height), so a phone and the 1080x1920 recording match.
+   Instagram covers roughly the top 11% and the bottom 13% with its own controls, so content stays between. */
+.story-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #050505;
+  color: var(--text);
+  overflow: hidden;
+}
+.story-page.is-recording { gap: 0; }
+.story-message { padding: 24px; color: var(--text-muted); }
+
+.story-frame {
+  --controls: 64px;
+  position: relative;
+  flex: none;
+  container-type: size;
+  width: min(100vw, calc((100dvh - var(--controls)) * 9 / 16));
+  height: min(calc(100vw * 16 / 9), calc(100dvh - var(--controls)));
+  overflow: hidden;
+  background:
+    radial-gradient(100cqw 60cqh at 50% 0, rgb(57 135 229 / 0.2), transparent),
+    radial-gradient(120cqw 30cqh at 50% 75%, rgb(57 135 229 / 0.1), transparent),
+    #0a0a0a;
+  text-align: center;
+}
+.is-recording .story-frame { --controls: 0px; }
+/* The recorder seeks every animation itself; until it does, each waits at its first frame. */
+.is-recording .story-frame *,
+.is-recording .story-frame *::before { animation-play-state: paused !important; }
+
+.story-eyebrow { position: absolute; top: 12.5%; inset-inline: 0; font-size: 3cqw; font-weight: 500; color: var(--text-muted); }
+
+.story-title { position: absolute; z-index: 3; top: 14.5%; inset-inline: 0; display: flex; flex-direction: column; align-items: center; font-weight: 600; line-height: 0.92; }
+.story-year {
+  font-size: 31cqw;
+  letter-spacing: -0.06em;
+  color: var(--neon-core);
+  text-shadow: 0 0 0.3cqw var(--neon-hot), 0 0 3cqw rgb(76 157 255 / 0.65), 0 0 10cqw rgb(57 135 229 / 0.6);
+}
+.story-name { margin-top: 1cqw; font-size: 10.5cqw; letter-spacing: -0.045em; }
+
+/* The three most-read books on a lit stage, as in the Wrapped hero; the lead casts its own colours. */
+.story-feature { position: absolute; top: 41%; inset-inline: 0; margin: 0; }
+.story-stage { position: relative; height: 22cqh; perspective: 200cqw; }
+.story-stage::before {
+  content: "";
+  position: absolute;
+  inset: 2% 24%;
+  border-radius: 50%;
+  background: var(--neon);
+  filter: blur(14cqw);
+  opacity: 0.45;
+}
+.story-volume {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.8cqw;
+  background: var(--surface-sunken);
+  transform: translateX(var(--slide)) rotateY(var(--turn)) scale(var(--scale));
+}
+.story-volume-1 { --slide: -50%; --turn: 0deg; --scale: 1; z-index: 2; box-shadow: 0 0 0 1px rgb(185 217 255 / 0.5); }
+.story-volume-2 { --slide: -122%; --turn: 32deg; --scale: 0.84; z-index: 1; }
+.story-volume-3 { --slide: 22%; --turn: -32deg; --scale: 0.84; z-index: 1; }
+.story-volume .cover-glow { --glow-blur: 9cqw; --glow-strength: 0.85; --glow-reach: 1.2; height: 100%; }
+.story-volume .cover { width: 100%; height: 100%; border-radius: 0.8cqw; }
+.story-credit { margin-top: 2.4cqh; padding-inline: 8cqw; font-size: 3.3cqw; color: var(--text-secondary); text-wrap: balance; }
+.story-credit strong { font-weight: 500; color: var(--text); }
+
+/* One beam per day, swept in from January to December behind a bright playhead. */
+.story-spectrum { position: absolute; top: 68.5%; inset-inline: 0; height: 8cqh; }
+.story-spectrum svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 0.7cqw rgb(57 135 229 / 0.8)); }
+.story-beam-base { stop-color: var(--heat-2); }
+.story-beam-mid { stop-color: var(--neon); }
+.story-beam-tip { stop-color: var(--neon-core); }
+.story-playhead {
+  position: absolute;
+  top: -30%;
+  bottom: 0;
+  left: 0;
+  width: 0.5cqw;
+  border-radius: 0.25cqw;
+  background: linear-gradient(transparent, var(--neon-core) 40%);
+  box-shadow: 0 0 2cqw var(--neon), 0 0 6cqw rgb(57 135 229 / 0.6);
+  opacity: 0;
+}
+
+.story-totals { position: absolute; top: 77.5%; inset-inline: 6cqw; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3cqw; margin: 0; }
+.story-totals > div { display: flex; flex-direction: column-reverse; align-items: center; }
+.story-totals dd { margin: 0; font-size: 11cqw; font-weight: 600; letter-spacing: -0.045em; line-height: 1; color: var(--neon-core); white-space: nowrap; }
+.story-totals .wrapped-number { filter: drop-shadow(0 0 1.6cqw rgb(57 135 229 / 0.75)); }
+.story-totals dt { margin-top: 1.4cqw; font-size: 3.1cqw; color: var(--text-secondary); }
+
+.story-controls { display: flex; gap: 8px; }
+.story-button {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: #131312;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.story-button.is-primary { border-color: var(--neon); background: rgb(57 135 229 / 0.18); box-shadow: 0 0 16px -4px var(--neon); }
+.story-button:disabled { opacity: 0.5; cursor: default; }
+
+/* The timeline, about 9 seconds, then a hold. All delays count from the frame's first paint, so the
+   recorder can seek every animation to the same moment. With reduced motion the finished frame shows at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .story-eyebrow { animation: story-rise 900ms var(--ease) 200ms backwards; }
+  .story-year { animation: story-power-on 1900ms var(--ease) 350ms backwards; }
+  .story-name { animation: story-rise 1000ms var(--ease) 950ms backwards; }
+  .story-stage::before { animation: story-light 2000ms ease-out 1300ms backwards, story-breathe 2400ms ease-in-out 3300ms infinite alternate; }
+  .story-volume { animation: story-book-in 1500ms var(--ease) backwards; }
+  .story-volume-1 { animation-delay: 1500ms; }
+  .story-volume-2 { animation-delay: 1850ms; }
+  .story-volume-3 { animation-delay: 2100ms; }
+  .story-credit { animation: story-rise 900ms var(--ease) 2900ms backwards; }
+  .story-spectrum svg { animation: story-sweep 2600ms cubic-bezier(0.45, 0, 0.55, 1) 3300ms backwards; }
+  .story-playhead { animation: story-scan 2600ms cubic-bezier(0.45, 0, 0.55, 1) 3300ms both, story-blink 2600ms linear 3300ms both; }
+  .story-totals > div { animation: story-rise 900ms var(--ease) backwards; }
+  .story-totals > div:nth-child(1) { animation-delay: 5200ms; }
+  .story-totals > div:nth-child(2) { animation-delay: 5500ms; }
+  .story-totals > div:nth-child(3) { animation-delay: 5800ms; }
+}
+@keyframes story-rise { from { opacity: 0; transform: translateY(3cqw); } }
+@keyframes story-power-on { from { opacity: 0; color: var(--heat-2); text-shadow: 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent; } }
+@keyframes story-light { from { opacity: 0; } }
+@keyframes story-breathe { to { opacity: 0.6; } }
+@keyframes story-book-in { from { opacity: 0; transform: translateX(-50%) rotateY(0) scale(0.8); } }
+@keyframes story-sweep { from { clip-path: inset(-20% 100% 0 0); } to { clip-path: inset(-20% 0 0 0); } }
+@keyframes story-scan { from { transform: translateX(0); } to { transform: translateX(100cqw); } }
+@keyframes story-blink { 0% { opacity: 0; } 6% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
