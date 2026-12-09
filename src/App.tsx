@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import { formatDate } from "./app/format";
 import { loadLibrary, type Library } from "./app/model";
 import { routeHref, useRoute, VIEWS, type View } from "./app/router";
@@ -53,6 +53,74 @@ function useTheme(forced: Theme | null): [Theme, () => void] {
   return [theme, toggle];
 }
 
+type Peek = "pointer" | "focus" | null;
+
+/**
+ * On Wrapped the top bar gets out of the way: it starts hidden, slides away while reading down and comes back
+ * on scrolling up, at the end of the page, with the mouse at the top edge or when keyboard focus reaches it.
+ * A peek (mouse or focus) ends when the mouse or focus leaves the bar; a scroll-up reveal lasts until the next scroll down.
+ */
+function useAutoHide(enabled: boolean) {
+  const [hidden, setHidden] = useState(enabled);
+  const hiddenNow = useRef(enabled);
+  const peek = useRef<Peek>(null);
+
+  const show = useCallback((by: Peek) => {
+    peek.current = hiddenNow.current ? by : peek.current && by;
+    hiddenNow.current = false;
+    setHidden(false);
+  }, []);
+  const hide = useCallback(() => {
+    peek.current = null;
+    hiddenNow.current = true;
+    setHidden(true);
+  }, []);
+
+  useEffect(() => {
+    if (enabled) hide();
+    else show(null);
+    if (!enabled) return;
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const y = Math.max(0, window.scrollY);
+        const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        // Small moves add up until they pass the threshold, so a slow scroll still counts.
+        if (Math.abs(y - lastY) < 6 && !atEnd) return;
+        if (y > lastY && !atEnd) hide();
+        else show(null);
+        lastY = y;
+      });
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.clientY <= 16) show("pointer");
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [enabled, hide, show]);
+
+  const endPeek = (kind: Peek) => {
+    if (peek.current === kind) hide();
+  };
+  const handlers = enabled
+    ? {
+        onFocus: () => show("focus"),
+        onBlur: (event: FocusEvent<HTMLElement>) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) endPeek("focus");
+        },
+        onMouseLeave: () => endPeek("pointer")
+      }
+    : {};
+  return { hidden: enabled && hidden, handlers };
+}
+
 export default function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +128,7 @@ export default function App() {
   // Wrapped is lit like a neon sign, so it is dark in both themes.
   const alwaysDark = route.view === "wrapped";
   const [theme, toggleTheme] = useTheme(alwaysDark ? "dark" : null);
+  const topbar = useAutoHide(route.view === "wrapped");
 
   useEffect(() => {
     loadLibrary().then(setLibrary, (loadError: Error) => setError(loadError.message));
@@ -74,7 +143,11 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header
+        className={`topbar${route.view === "wrapped" ? " is-floating" : ""}`}
+        data-hidden={topbar.hidden || undefined}
+        {...topbar.handlers}
+      >
         <div className="topbar-inner">
           <a className="brand" href="/#/overview">
             Kindle Stats

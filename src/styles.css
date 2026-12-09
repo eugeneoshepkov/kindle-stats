@@ -163,6 +163,20 @@ a {
   border-bottom: 1px solid var(--border);
 }
 
+/* Wrapped: the bar floats over the page and slides away while reading down (useAutoHide in App.tsx). */
+.topbar.is-floating {
+  position: fixed;
+  inset: 0 0 auto;
+  background: color-mix(in srgb, var(--page) 80%, transparent);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  transition: transform 250ms var(--ease);
+}
+.topbar.is-floating[data-hidden] { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) {
+  .topbar.is-floating { transition: none; }
+}
+
 .topbar-inner {
   max-width: 1160px;
   margin: 0 auto;
