@@ -86,7 +86,8 @@ export function buildAgentStats(dataset: ReadingDataset) {
       lastRead: book.lastRead,
       finishedOn: book.finishedOn,
       highlights: book.highlights,
-      sittings: book.sittings
+      sittings: book.sittings,
+      link: book.link ?? null
     })),
     habits: Object.fromEntries(Object.entries(dataset.habits).map(([period, habits]) => [period, habitFields(habits)])),
     // buildLibrary uses today's date for an empty dataset; don't publish that fallback as snapshot evidence.

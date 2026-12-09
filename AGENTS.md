@@ -96,6 +96,8 @@ The UI has six views: Overview (period stats, monthly chart, calendar, currently
 - `stoppedOn`: the day (YYYY-MM-DD) I stopped reading the book, so it isn't "currently reading" (and counts as set aside in Wrapped) without waiting 30 days for a newer export; reading after that day makes it current again
 - `hidden: true`: leave the book out of the public build only
 
+`data/raw/book-links.json` (`byBookId`: an https URL, or `null` for "looked up, no confident match") gives each book's page elsewhere, shown as a button in the book panel and as `link` in `stats.json`. `bun run links` fills it for books it doesn't list yet: Russian books on LiveLib (Goodreads as a fallback), the rest on Goodreads, searching by title and accepting a result only when its title and an author agree with the book (summaries and study guides never count; the most-rated edition wins). It skips hidden books, never overwrites an entry, so a link fixed by hand stays, and `--retry-missing` looks up the `null` ones again. `bun run metrics` copies the links into the dataset.
+
 `data/raw/interests.json` holds the Interests page's topic grouping (each topic: `name`, `fiction`, `books` as book ids) and `authorAliases` (canonical name to spellings in other scripts). The topics are a hand-made grouping, not Kindle data. `bun run metrics` lists books without a topic; add them so new exports keep the page complete.
 
 Without a manual title or author, `src/lib/bookNames.ts` cleans names automatically: "Last, First" becomes "First Last", credentials and "Unknown" are dropped, and store edition tags and "A Novel" subtitles are removed.
@@ -123,7 +125,8 @@ To refresh the project with a newer Amazon export:
 
 1. Add the new archive to `data/exports/`. Keep the older exports there too.
 2. Run `bun run ingest` (or `bun run snapshot`).
-3. Run `bun run story` to re-record the Instagram story video, then deploy.
+3. Run `bun run links` to find Goodreads or LiveLib pages for new books, then `bun run metrics` again.
+4. Run `bun run story` to re-record the Instagram story video, then deploy.
 
 The extractor reads every `.zip` in `data/exports/`, ordered by export date (the newest file inside each archive, not the file's mtime), and merges them:
 

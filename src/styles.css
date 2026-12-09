@@ -1373,6 +1373,24 @@ a {
   color: var(--text-muted);
 }
 
+/* The book's page elsewhere (Goodreads, LiveLib), as a small outlined button under the authors. */
+.drawer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: border-color 150ms var(--ease), color 150ms var(--ease);
+}
+.drawer-link:hover { border-color: var(--border-strong); color: var(--text); }
+
 .facts {
   margin: 0;
   display: grid;

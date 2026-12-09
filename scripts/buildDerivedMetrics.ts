@@ -1466,6 +1466,15 @@ for (const [bookId, override] of Object.entries(overrides.byBookId)) {
   }
 }
 
+// Book pages found by `bun run links` (or added by hand); null marks a lookup that found nothing.
+const bookLinks = await readJsonIfExists<{ byBookId: Record<string, string | null> }>(join(rawDir, "book-links.json"), { byBookId: {} });
+const linkByBook = new Map<string, string>();
+for (const [bookId, url] of Object.entries(bookLinks.byBookId)) {
+  if (url === null) continue;
+  if (/^https:\/\/\S+$/.test(url)) linkByBook.set(bookId, url);
+  else console.warn(`Ignoring link "${url}" for ${bookId}: use an https:// URL or null.`);
+}
+
 const readingDatasetJson = JSON.stringify(
   buildReadingDataset({
     books: enrichedBooks.map((book) => ({ ...book, coverUrl: resolveCoverImageUrlForDisplay(book.coverUrl) })),
@@ -1488,6 +1497,7 @@ const readingDatasetJson = JSON.stringify(
     topicByBook,
     languageByBook,
     stoppedOnByBook,
+    linkByBook,
     authorAliases: interests.authorAliases
   })
 );

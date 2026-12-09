@@ -36,6 +36,8 @@ export type DatasetBook = {
   language: string;
   /** Day (YYYY-MM-DD) I stopped reading this book, set by hand; reading after it makes the book current again. */
   stoppedOn?: string;
+  /** The book's page on Goodreads or LiveLib, from data/raw/book-links.json. */
+  link?: string;
 };
 
 export type DatasetTopic = { name: string; fiction: boolean };
@@ -93,6 +95,8 @@ export type ReadingDatasetInput = {
   languageByBook?: Map<string, string>;
   /** Books I stopped reading, with the day I stopped, so they don't count as currently reading. */
   stoppedOnByBook?: Map<string, string>;
+  /** Each book's page on Goodreads or LiveLib (`bun run links`). */
+  linkByBook?: Map<string, string>;
   authorAliases?: Record<string, string[]>;
   generatedAt?: string;
 };
@@ -324,6 +328,7 @@ export function buildReadingDataset(rawInput: ReadingDatasetInput): ReadingDatas
     lastDay,
     books: books.map((book, index) => {
       const stoppedOn = input.stoppedOnByBook?.get(book.id);
+      const link = input.linkByBook?.get(book.id);
       return {
         id: book.id,
         title: book.title,
@@ -336,7 +341,8 @@ export function buildReadingDataset(rawInput: ReadingDatasetInput): ReadingDatas
         sittings: toSittings(sessionsByBook[index]).length,
         topic: input.topicByBook?.get(book.id) ?? null,
         language: input.languageByBook?.get(book.id) ?? detectLanguage(book.title),
-        ...(stoppedOn ? { stoppedOn } : {})
+        ...(stoppedOn ? { stoppedOn } : {}),
+        ...(link ? { link } : {})
       };
     }),
     days,

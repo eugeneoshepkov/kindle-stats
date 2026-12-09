@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "extract": "bun run scripts/extractKindleData.ts",
     "metrics": "bun run scripts/buildDerivedMetrics.ts",
+    "links": "bun run scripts/fetchBookLinks.ts",
     "goodreads-asins": "bun run scripts/fetchGoodreadsAsinTitles.ts",
     "metrics:with-goodreads": "bun run goodreads-asins && bun run metrics",
     "ingest": "bun run extract && bun run metrics",

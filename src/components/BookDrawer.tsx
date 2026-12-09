@@ -10,6 +10,7 @@ import {
 } from "../app/format";
 import type { Book, Library } from "../app/model";
 import { bookActivity, type ActivityUnit } from "../app/stats";
+import { linkSiteName } from "../lib/bookLinks";
 import { BarChart } from "./BarChart";
 import { BookCover, StatusBadge } from "./ui";
 
@@ -56,6 +57,15 @@ export function BookDrawer({ library, book, onClose }: { library: Library; book:
             </h2>
             <p className="drawer-authors">{joinAuthors(book.authors)}</p>
             {book.seriesTitle ? <p className="drawer-kind">{book.seriesTitle}</p> : null}
+            {book.link ? (
+              <a className="drawer-link" href={book.link} target="_blank" rel="noopener noreferrer">
+                {linkSiteName(book.link)}
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M6 3.5h6.5V10M12.5 3.5 4 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            ) : null}
           </div>
         </div>
 
