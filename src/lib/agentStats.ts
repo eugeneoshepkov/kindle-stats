@@ -10,7 +10,7 @@ const DEFINITIONS = {
   coverage: "firstDay and lastDay bound recorded reading sessions. A finish date can fall outside that range. Missing activity is not proof that no reading occurred.",
   durations: "All durations are in seconds. Dates and weekday/hour buckets use timeZone; hours are 0–23 and weekdays run Monday–Sunday.",
   finishes: "Finished counts are recorded completion events for listed books, including re-reads, rather than unique books or verified cover-to-cover reads.",
-  status: "Book status is inferred relative to lastDay, not today. Reading means opened in the final 30 days; a finished book needs at least 30 minutes after its last finish date to count as reading again.",
+  status: "Book status is inferred relative to lastDay, not today. Reading means opened in the final 30 days and not marked by the reader as stopped (a stop lasts until the book is read again after it); a finished book needs at least 30 minutes after its last finish date to count as reading again.",
   sittings: "Sittings merge reading fragments less than 10 minutes apart. They are inferred, not raw sessions.",
   privacy: "Only public aggregates are included. Unlisted reading contributes to time totals but not book lists or finish counts. Public book IDs are local to this snapshot; they can change between builds."
 };

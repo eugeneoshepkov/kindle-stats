@@ -72,6 +72,8 @@ type BookOverrides = {
       finished?: boolean;
       /** ISO 639-1 code of the edition read, when the title's script doesn't tell (e.g. "de"). */
       language?: string;
+      /** YYYY-MM-DD: I stopped reading this book that day, so it isn't "currently reading" unless read after it. */
+      stoppedOn?: string;
     }
   >;
 };
@@ -1454,6 +1456,15 @@ const languageByBook = new Map(
     .filter(([, override]) => override.language)
     .map(([bookId, override]) => [bookId, override.language!] as const)
 );
+const stoppedOnByBook = new Map<string, string>();
+for (const [bookId, override] of Object.entries(overrides.byBookId)) {
+  if (override.stoppedOn === undefined) continue;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(override.stoppedOn)) {
+    stoppedOnByBook.set(bookId, override.stoppedOn);
+  } else {
+    console.warn(`Ignoring stoppedOn "${override.stoppedOn}" for ${bookId}: use a YYYY-MM-DD date.`);
+  }
+}
 
 const readingDatasetJson = JSON.stringify(
   buildReadingDataset({
@@ -1476,6 +1487,7 @@ const readingDatasetJson = JSON.stringify(
     topics: interests.topics.map(({ name, fiction }) => ({ name, fiction })),
     topicByBook,
     languageByBook,
+    stoppedOnByBook,
     authorAliases: interests.authorAliases
   })
 );

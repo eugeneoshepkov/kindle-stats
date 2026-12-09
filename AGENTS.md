@@ -84,7 +84,7 @@ Additional event-level JSON files are also written for specific analytics famili
 
 Reading time comes from **one** session source. Kindle logs the same reading twice, in `Kindle.reading-insights-sessions_with_adjustments.csv` and in `Kindle.Devices.ReadingSession.csv`, so summing both doubles every total. Reading Insights is the source of truth; device sessions only fill the day or so after its last session. Highlights count only `kindle.highlight` rows in Whispersync; most Whispersync rows are sync markers (last read position and similar), not annotations.
 
-The UI has five views: Overview (period stats, monthly chart, calendar, currently reading, year by year), Interests (topics, languages by year, favorite authors, how reading shifted), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
+The UI has six views: Overview (period stats, monthly chart, calendar, currently reading or, with nothing in progress, the latest books finished or stopped, year by year), 2026 Wrapped (a neon recap of the year; `App.tsx` forces the dark theme there, so its styles have no light values), Interests (topics, languages by year, favorite authors, how reading shifted), Books (search, filter, sort, per-book detail), Habits (weekday x hour, sitting length) and Finished (by year). Reading fragments less than 10 minutes apart count as one "sitting". "Reading" status means an unfinished book opened in the 30 days before the export's last session, or a finished one re-read for 30+ minutes since, unless `stoppedOn` (below) marks it stopped. `data/raw/book-overrides.json` (keyed by book id) corrects the list by hand:
 
 - `title`, `authors`: replace what Kindle and the catalog lookups produced
 - `coverUrl`: a verified cover URL, or `""` for no cover (the app shows a neutral placeholder, which beats a wrong cover)
@@ -93,6 +93,7 @@ The UI has five views: Overview (period stats, monthly chart, calendar, currentl
 - `listed: false`: keep the reading in totals but don't list it as a book (Kindle's `title:untitled` catch-all is one)
 - `finished: false`: ignore Kindle's finished mark. Kindle marks books finished manually (`_MANUAL` in `Kindle.UserUniqueTitlesCompleted.csv`) or automatically (`_AUTOMATIC`); automatic marks can fire when a file opens at its end
 - `language`: ISO 639-1 code of the edition read, when the title doesn't tell (Cyrillic titles count as `ru`, everything else as `en`)
+- `stoppedOn`: the day (YYYY-MM-DD) I stopped reading the book, so it isn't "currently reading" (and counts as set aside in Wrapped) without waiting 30 days for a newer export; reading after that day makes it current again
 - `hidden: true`: leave the book out of the public build only
 
 `data/raw/interests.json` holds the Interests page's topic grouping (each topic: `name`, `fiction`, `books` as book ids) and `authorAliases` (canonical name to spellings in other scripts). The topics are a hand-made grouping, not Kindle data. `bun run metrics` lists books without a topic; add them so new exports keep the page complete.
@@ -165,6 +166,7 @@ Examples of strong facts:
 Examples that should be treated as heuristics unless explicitly backed by a dataset:
 
 - "currently reading" and re-read status (based on recent sessions, as described above)
+- Wrapped's "set aside" books (started in the year, unfinished, and either not opened in the last 30 days or marked with `stoppedOn`) and its pace runs (timed from the first reading day after the previous finish and after any 30+ days away)
 - sittings (merged session fragments)
 - abandonment risk, resumption rate, inferred context labels like "deep work" or "before bed" (the current UI shows none of these)
 - any per-book progress percentage if the export does not provide a trustworthy book-level progress field

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildLibrary } from "../src/app/model";
-import { daysInclusive, monthlySeries, rollingFourWeeks, streaks, summarize, topBooks } from "../src/app/stats";
+import { daysInclusive, monthlySeries, rollingFourWeeks, streaks, summarize, topBooks, wrapped2026 } from "../src/app/stats";
 import {
   buildReadingDataset,
   selectReadingSessions,
@@ -234,6 +234,26 @@ describe("mistaken finish marks", () => {
       ["doc:REALLY_DONE", ["2026-09-21"]]
     ]);
   });
+
+  test("records the day I stopped a book only on that book", () => {
+    const result = buildReadingDataset({
+      books: [normalizedBook("doc:DROPPED"), normalizedBook("doc:STILL_GOING")],
+      sessions: [
+        normalizedSession({ bookId: "doc:DROPPED", startTime: "2026-09-21T18:00:00.000Z", durationMs: 25 * MINUTE }),
+        normalizedSession({ bookId: "doc:STILL_GOING", startTime: "2026-09-21T19:00:00.000Z", durationMs: 25 * MINUTE })
+      ],
+      completions: [],
+      annotations: [],
+      timeZone: VIENNA,
+      stoppedOnByBook: new Map([["doc:DROPPED", "2026-09-22"]])
+    });
+
+    expect(result.books.map((book) => [book.id, book.stoppedOn])).toEqual([
+      ["doc:DROPPED", "2026-09-22"],
+      ["doc:STILL_GOING", undefined]
+    ]);
+    expect("stoppedOn" in result.books[1]).toBe(false);
+  });
 });
 
 describe("toPublicDataset", () => {
@@ -287,6 +307,31 @@ describe("buildLibrary statuses", () => {
     ]);
     expect(library.years).toEqual([2026, 2025]);
   });
+
+  test("keeps a book I stopped out of reading until I read it after the stop", () => {
+    const library = buildLibrary(
+      dataset(
+        [
+          { ...datasetBook("dropped"), stoppedOn: "2026-09-30" },
+          { ...datasetBook("picked-up-again"), stoppedOn: "2026-09-20" },
+          { ...datasetBook("dropped-reread", ["2025-01-10"]), stoppedOn: "2026-09-30" }
+        ],
+        [
+          [0, "2026-09-28", 40],
+          [1, "2026-09-15", 40],
+          [1, "2026-09-25", 10],
+          [2, "2026-09-28", 45]
+        ],
+        "2026-10-01"
+      )
+    );
+
+    expect(library.books.map((book) => [book.id, book.status])).toEqual([
+      ["dropped", "unfinished"],
+      ["picked-up-again", "reading"],
+      ["dropped-reread", "finished"]
+    ]);
+  });
 });
 
 describe("streaks", () => {
@@ -307,6 +352,132 @@ describe("streaks", () => {
 });
 
 describe("period summaries", () => {
+  test("Wrapped ranks reading within 2026 and stops at the snapshot's coverage", () => {
+    const source = dataset(
+      [datasetBook("long-last-year", ["2025-12-31", "2026-01-02", "2026-02-02"]), datasetBook("winner"), datasetBook("hidden", ["2026-01-01"])],
+      [
+        [0, "2025-12-31", 300],
+        [0, "2026-01-01", 20],
+        [2, "2026-01-02", 90],
+        [1, "2026-01-02", 30],
+        [1, "2026-02-01", 60]
+      ]
+    );
+    const result = wrapped2026(buildLibrary(toPublicDataset(source, new Set(["hidden"]))));
+    expect(result).toMatchObject({
+      start: "2026-01-01", end: "2026-02-01", totalMs: 200 * MINUTE, readingDays: 3, finished: 1,
+      longestStreak: { start: "2026-01-01", end: "2026-01-02", length: 2 },
+      months: [{ key: "2026-01", value: 140 * MINUTE }, { key: "2026-02", value: 60 * MINUTE }],
+      peakMonth: { key: "2026-01", value: 140 * MINUTE }
+    });
+    expect(result?.days).toHaveLength(32);
+    expect(result?.days.slice(0, 3)).toEqual([
+      { day: "2026-01-01", ms: 20 * MINUTE }, { day: "2026-01-02", ms: 120 * MINUTE }, { day: "2026-01-03", ms: 0 }
+    ]);
+    expect(result?.peakDay).toMatchObject({ day: "2026-01-02", ms: 120 * MINUTE, topBook: { book: { title: "winner" }, ms: 30 * MINUTE } });
+    expect(result?.languages).toEqual([{ language: "en", ms: 110 * MINUTE, share: 1, previousShare: null }]);
+    expect(result?.topBooks.map(({ book, ms }) => [book.title, ms])).toEqual([["winner", 90 * MINUTE], ["long-last-year", 20 * MINUTE]]);
+  });
+
+  test("Wrapped compares listed reading across the same dates and finds a local window spanning midnight", () => {
+    const source = dataset([datasetBook("english"), { ...datasetBook("german"), language: "de" }], [
+      [0, "2025-01-01", 20], [1, "2025-01-03", 60], [0, "2025-11-02", 300],
+      [0, "2026-01-01", 90], [1, "2026-01-01", 30], [-1, "2026-02-01", 120]
+    ]);
+    const hours = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+    hours[0][23] = 30;
+    hours[1][0] = 40;
+    hours[3][1] = 20;
+    hours[6][11] = 10;
+    source.habits = { "2026": { hours, sittingCount: 0, medianSittingSeconds: 0, longestSittingSeconds: 0, sittingBins: [] } };
+
+    const result = wrapped2026(buildLibrary(source));
+    expect(result?.languages).toEqual([
+      { language: "en", ms: 90 * MINUTE, share: 0.75, previousShare: 0.25 },
+      { language: "de", ms: 30 * MINUTE, share: 0.25, previousShare: 0.75 }
+    ]);
+    expect(result?.peakDay?.day).toBe("2026-01-01");
+    expect(result?.peakHours).toMatchObject({ startHour: 23, endHour: 2, ms: 90_000, share: 0.9 });
+    expect(result?.peakHours?.hourlyMs).toHaveLength(24);
+    expect(result?.peakHours?.hourlyMs[0]).toBe(40_000);
+  });
+
+  test("Wrapped picks the earliest strongest seven calendar days and includes unlisted time", () => {
+    const source = dataset([datasetBook("book")], [
+      [0, "2025-12-31", 1_000], [0, "2026-01-01", 5], [0, "2026-01-08", 30], [-1, "2026-01-10", 60]
+    ], "2026-01-18");
+    const week = wrapped2026(buildLibrary(source))?.peakWeek;
+    expect(week).toMatchObject({ start: "2026-01-04", end: "2026-01-10", ms: 90 * MINUTE });
+    expect(week?.days.map(({ ms }) => ms / MINUTE)).toEqual([0, 0, 0, 0, 30, 0, 60]);
+    const noReading = dataset([datasetBook("finished", ["2026-01-03"])], [[0, "2025-12-31", 20]], "2026-01-12");
+    expect(wrapped2026(buildLibrary(noReading))?.peakWeek).toBeNull();
+  });
+
+  test("Wrapped counts distinct 2026 dates per listed book, breaking ties by time then ID", () => {
+    const source = dataset([datasetBook("z"), datasetBook("b"), datasetBook("long"), datasetBook("a")], [
+      [0, "2025-12-30", 50], [0, "2026-02-01", 30], [0, "2026-02-05", 30],
+      [1, "2026-02-04", 10], [1, "2026-02-02", 30], [1, "2026-02-04", 20],
+      [2, "2026-02-01", 500], [2, "2026-02-05", 0],
+      [3, "2026-02-01", 15], [3, "2026-02-05", 20],
+      [-1, "2026-02-01", 70], [-1, "2026-02-02", 70], [-1, "2026-02-03", 70]
+    ]);
+    expect(wrapped2026(buildLibrary(source))?.mostReadDaysBook).toMatchObject({
+      book: { id: "b" }, readingDays: 2, ms: 60 * MINUTE, firstRead: "2026-02-02", lastRead: "2026-02-04"
+    });
+  });
+
+  test("Wrapped compares the same dates in 2025, times each finish and counts new authors", () => {
+    const book = (id: string, author: string, finishedOn: string[] = []) => ({ ...datasetBook(id, finishedOn), authors: [author] });
+    const source = dataset([
+      book("quick", "Ann Lee", ["2026-01-03"]),
+      book("reread", "Bo Ray", ["2025-06-01", "2026-01-20"]),
+      book("set-aside", "Ann Lee"),
+      book("current", "Cy Do"),
+      book("resumed", "Bo Ray", ["2026-02-25"])
+    ], [
+      [1, "2025-01-01", 30], [1, "2025-02-10", 30], [1, "2025-06-01", 20],
+      [0, "2026-01-02", 60], [0, "2026-01-03", 120],
+      [1, "2026-01-05", 10], [1, "2026-01-20", 20],
+      [2, "2026-01-10", 30], [3, "2026-02-20", 25],
+      [4, "2025-12-01", 30], [4, "2026-02-24", 10], [4, "2026-02-25", 10]
+    ], "2026-02-28");
+    const result = wrapped2026(buildLibrary(source))!;
+
+    expect(result.previous).toMatchObject({ start: "2025-01-01", end: "2025-02-28", totalMs: 60 * MINUTE, readingDays: 2, finished: 0 });
+    expect(result).toMatchObject({ totalMs: 285 * MINUTE, readingDays: 8, finished: 3 });
+    expect(result.pace).toMatchObject({
+      fastest: { book: { id: "quick" }, start: "2026-01-02", days: 2, readingDays: 2, ms: 180 * MINUTE, msPerReadingDay: 90 * MINUTE },
+      binge: { book: { id: "quick" } },
+      // The re-read is timed from its first day after the 2025 finish; "resumed" restarts after 84 days away, so it isn't slowest.
+      slowest: { book: { id: "reread" }, start: "2026-01-05", finish: "2026-01-20", days: 16, readingDays: 2, ms: 30 * MINUTE }
+    });
+    // The shelf counts all reading since the previous finish, so "resumed" keeps its December session.
+    expect(result.finishedBooks.map(({ book, date, ms }) => [book.id, date, ms])).toEqual([
+      ["quick", "2026-01-03", 180 * MINUTE], ["reread", "2026-01-20", 30 * MINUTE], ["resumed", "2026-02-25", 50 * MINUTE]
+    ]);
+    expect(result.longestBreak).toEqual({ start: "2026-01-21", end: "2026-02-19", length: 30 });
+    expect(result.dayLengths).toEqual({ medianMs: 22.5 * MINUTE, hourOrMore: 2, twoHoursOrMore: 1 });
+    expect(result.discovery).toEqual({
+      authors: 3,
+      newAuthors: [{ name: "Ann Lee", ms: 210 * MINUTE }, { name: "Cy Do", ms: 25 * MINUTE }],
+      started: 3, finished: 1, reading: 1, setAside: 1, stopped: 0
+    });
+    // Marking the current book as stopped moves it to set aside, though I opened it eight days earlier.
+    const dropped = { ...source, books: source.books.map((entry) => (entry.id === "current" ? { ...entry, stoppedOn: "2026-02-27" } : entry)) };
+    expect(wrapped2026(buildLibrary(dropped))!.discovery).toMatchObject({ reading: 0, setAside: 2, stopped: 1 });
+  });
+
+  test("Wrapped handles a year without reading and a recap with only unlisted time", () => {
+    const source = dataset([datasetBook("earlier")], [[0, "2025-12-31", 25]], "2026-02-15");
+    expect(wrapped2026(buildLibrary(source))).toBeNull();
+    const unlisted = wrapped2026(buildLibrary(dataset([], [[-1, "2026-04-03", 30]])));
+    expect(unlisted).toMatchObject({
+      start: "2026-04-03", end: "2026-04-03", topBooks: [], totalMs: 30 * MINUTE, readingDays: 1,
+      peakDay: { day: "2026-04-03", ms: 30 * MINUTE, topBook: null }, peakHours: null, languages: [],
+      peakWeek: null, mostReadDaysBook: null
+    });
+  });
+
   test("compares adjacent four-week windows, counting shared dates once and including unlisted reading", () => {
     const library = buildLibrary(dataset([datasetBook("a")], [
       [0, "2026-09-23", 100],

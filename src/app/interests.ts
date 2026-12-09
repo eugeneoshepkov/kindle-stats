@@ -18,7 +18,7 @@ export function languageName(code: string): string {
   }
 }
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   if (values.length === 0) {
     return 0;
   }
@@ -100,16 +100,25 @@ function authorKey(name: string): string {
   return words.length > 1 ? [words[0], words.at(-1)!].sort().join(" ") : (words[0] ?? "");
 }
 
-export type AuthorSummary = { name: string; ms: number; books: Book[] };
-
-/** Authors with at least two books, by reading time. Spellings in other scripts merge through the dataset's aliases. */
-export function favoriteAuthors(library: Library, limit: number): AuthorSummary[] {
+/** One key per author: spellings in other scripts merge through the dataset's aliases, and an alias key reads "alias:<name>". */
+export function authorIdentity(library: Library): (name: string) => string {
   const canonical = new Map<string, string>();
   for (const [name, variants] of Object.entries(library.authorAliases)) {
     for (const variant of [name, ...variants]) {
       canonical.set(authorKey(variant), name);
     }
   }
+  return (name) => {
+    const key = authorKey(name);
+    return canonical.has(key) ? `alias:${canonical.get(key)}` : key;
+  };
+}
+
+export type AuthorSummary = { name: string; ms: number; books: Book[] };
+
+/** Authors with at least two books, by reading time. */
+export function favoriteAuthors(library: Library, limit: number): AuthorSummary[] {
+  const identity = authorIdentity(library);
 
   type AuthorGroup = { names: Map<string, number>; books: Book[]; ms: number };
   const groups = new Map<string, AuthorGroup>();
@@ -118,7 +127,7 @@ export function favoriteAuthors(library: Library, limit: number): AuthorSummary[
     if (!author || book.totalMs === 0) {
       continue;
     }
-    const key = canonical.has(authorKey(author)) ? `alias:${canonical.get(authorKey(author))}` : authorKey(author);
+    const key = identity(author);
     const group: AuthorGroup = groups.get(key) ?? { names: new Map(), books: [], ms: 0 };
     group.books.push(book);
     group.ms += book.totalMs;

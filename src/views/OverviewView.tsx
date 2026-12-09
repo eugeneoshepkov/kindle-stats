@@ -48,12 +48,31 @@ function CurrentlyReading({ library, onOpen }: { library: Library; onOpen: (book
       recentMs.set(entry.book, (recentMs.get(entry.book) ?? 0) + entry.ms);
     }
   }
-  const books = library.books
-    .filter((book) => book.status === "reading")
-    .sort((left, right) => (right.lastRead ?? "").localeCompare(left.lastRead ?? ""));
+  const byLastRead = (left: Book, right: Book) => (right.lastRead ?? "").localeCompare(left.lastRead ?? "");
+  const current = library.books.filter((book) => book.status === "reading").sort(byLastRead);
+  // With nothing in progress, the card shows what I wrapped up in the window instead of going blank.
+  const finishedLately = (book: Book) => (book.lastFinished ?? "") >= since;
+  const stoppedLately = (book: Book) => Boolean(book.stoppedOn) && book.status === "unfinished" && (book.lastRead ?? "") >= since;
+  const books =
+    current.length > 0 ? current : library.books.filter((book) => finishedLately(book) || stoppedLately(book)).sort(byLastRead).slice(0, 3);
+  const between = current.length === 0 && books.length > 0;
+  const recent = (book: Book) => `${formatHours(recentMs.get(book.index) ?? 0)} in ${ACTIVE_WINDOW_DAYS} days`;
+  const meta = (book: Book) =>
+    book.status === "reading"
+      ? `${recent(book)} · last read ${formatShortDate(book.lastRead!)}`
+      : finishedLately(book)
+        ? `Finished ${formatShortDate(book.lastFinished!)} · ${recent(book)}`
+        : `Stopped ${formatShortDate(book.stoppedOn!)} · last read ${formatShortDate(book.lastRead!)}`;
 
   return (
-    <Card title="Currently reading" subtitle={`Books I opened in the ${ACTIVE_WINDOW_DAYS} days up to ${formatDate(library.lastDay)}`}>
+    <Card
+      title={between ? "Between books" : "Currently reading"}
+      subtitle={
+        between
+          ? `Nothing in progress. The latest books I finished or stopped in the ${ACTIVE_WINDOW_DAYS} days up to ${formatDate(library.lastDay)}`
+          : `Books I opened in the ${ACTIVE_WINDOW_DAYS} days up to ${formatDate(library.lastDay)}`
+      }
+    >
       {books.length === 0 ? (
         <EmptyState>I didn't open an unfinished book in that window.</EmptyState>
       ) : (
@@ -65,10 +84,7 @@ function CurrentlyReading({ library, onOpen }: { library: Library; onOpen: (book
                 <span className="now-reading-text">
                   <span className="now-reading-title">{book.title}</span>
                   <span className="now-reading-meta">{joinAuthors(book.authors)}</span>
-                  <span className="now-reading-meta">
-                    {formatHours(recentMs.get(book.index) ?? 0)} in {ACTIVE_WINDOW_DAYS} days · last read{" "}
-                    {formatShortDate(book.lastRead!)}
-                  </span>
+                  <span className="now-reading-meta">{meta(book)}</span>
                 </span>
               </button>
             </li>

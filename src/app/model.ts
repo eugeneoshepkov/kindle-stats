@@ -7,7 +7,10 @@ import {
 } from "../lib/readingDataset";
 
 export const DAY_MS = 86_400_000;
-/** A book counts as "reading" when it was opened within this many days up to the data's last day. */
+/**
+ * A book counts as "reading" when it was opened within this many days up to the data's last day, and not read
+ * last on or before a `stoppedOn` day set by hand.
+ */
 export const ACTIVE_WINDOW_DAYS = 30;
 /** Reading a finished book for at least this long after its finish date counts as re-reading it. */
 export const REREAD_MIN_MS = 30 * 60_000;
@@ -102,7 +105,8 @@ export function buildLibrary(dataset: ReadingDataset): Library {
     const entry = stats[index];
     // A finished book is "reading" again only when re-read for a while, not when briefly reopened after the end.
     const readSinceFinish = entry.lastFinished === null || entry.msAfterFinish >= REREAD_MIN_MS;
-    const isActive = entry.lastRead !== null && entry.lastRead >= activeSince;
+    // A book I stopped reading by hand stays put down until I read it again after that day.
+    const isActive = entry.lastRead !== null && entry.lastRead >= activeSince && !(book.stoppedOn && entry.lastRead <= book.stoppedOn);
 
     return {
       ...book,

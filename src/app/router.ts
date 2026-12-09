@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-export const VIEWS = ["overview", "interests", "books", "habits", "finished"] as const;
+export const VIEWS = ["overview", "wrapped", "interests", "books", "habits", "finished"] as const;
 export type View = (typeof VIEWS)[number];
 
 export type Route = {
@@ -28,7 +28,7 @@ function parseHash(hash: string): Route {
 
 export function routeHref(route: Route): string {
   const params = new URLSearchParams();
-  if (route.year !== null) {
+  if (route.year !== null && route.view !== "wrapped") {
     params.set("year", String(route.year));
   }
   if (route.query) {

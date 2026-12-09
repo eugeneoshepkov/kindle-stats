@@ -5,6 +5,7 @@ A local-first Kindle reading dashboard built from Amazon Kindle export data.
 Run `bun run dev` and open http://localhost:5173. Views:
 
 - **Overview**: time read, reading days, books finished and streaks for all time or any year; a four-week comparison of reading time, active days and time per reading day; reading time by month (compared with the previous year); a daily reading calendar; currently reading; most read books; year by year
+- **2026 Wrapped** brings together the year’s reading time, most-read books, monthly rhythm, finishes and longest streak. It also shows peak reading hours, the longest reading day and how edition languages compare with the same dates last year. The totals are compared with the same dates in 2025. There's also pace (fastest finish, biggest binge, slowest burn), the longest break from reading, discovery (new authors and what became of the books started this year), and a scrollable shelf of every book finished, oldest first. Coverage ends on the latest day in the snapshot.
 - **Books**: searchable and sortable books with at least 20 minutes of lifetime reading, with a detail panel per book. The same cutoff applies to dashboard totals and habits.
 - **Habits**: when you read (weekday x hour), by weekday and time of day, and how long your sittings last
 - **Finished**: books marked finished, grouped by year

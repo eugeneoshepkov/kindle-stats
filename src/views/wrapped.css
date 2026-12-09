@@ -1,0 +1,134 @@
+/* The dashboard's dark cards, lit. App.tsx forces the dark theme here, so there are no light values. */
+.wrapped {
+  --neon: #4c9dff;
+  --neon-hot: #8cc4ff;
+  --neon-core: #e4f1ff;
+  --glow: drop-shadow(0 0 8px rgb(57 135 229 / 0.7));
+}
+
+/* A lit top edge, with its light falling into the card. --lit is where along the edge it is brightest. */
+.wrapped .card {
+  --lit: 24%;
+  position: relative;
+  padding: 24px;
+  background: radial-gradient(80% 200px at var(--lit) 0, rgb(57 135 229 / 0.16), transparent), #131312;
+}
+.wrapped .card::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 8px auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-hot) var(--lit), transparent);
+  pointer-events: none;
+}
+.wrapped .card-subtitle { text-wrap: pretty; }
+
+.wrapped-figure {
+  margin-top: 8px;
+  font-size: clamp(32px, 3.8vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--neon-core);
+  text-shadow: 0 0 32px rgb(57 135 229 / 0.75);
+}
+
+.wrapped-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.wrapped-totals .card { display: flex; flex-direction: column; justify-content: space-between; }
+.wrapped-totals .card:nth-child(2) { --lit: 50%; }
+.wrapped-totals .card:nth-child(3) { --lit: 76%; }
+.wrapped-totals dt { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.wrapped-totals dd {
+  margin: 8px 0 0;
+  font-size: clamp(32px, 6vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: var(--neon-core);
+  white-space: nowrap;
+}
+.wrapped-totals small { font-size: 0.45em; letter-spacing: -0.02em; color: var(--text-muted); }
+.wrapped-totals .wrapped-change { margin-top: 12px; font-size: 13px; letter-spacing: 0; line-height: 1.4; color: var(--text-muted); white-space: normal; }
+.wrapped-change strong { font-weight: 600; color: var(--neon-hot); }
+.wrapped-footnote { margin-top: -4px; font-size: 12px; color: var(--text-muted); }
+
+/* Each digit clips its reel, so the glow has to come from a filter on the whole number. */
+.wrapped-number { display: inline-flex; align-items: baseline; text-shadow: none; filter: drop-shadow(0 0 14px rgb(57 135 229 / 0.75)); }
+.wrapped-digit { display: inline-block; height: 1em; line-height: 1; overflow: visible clip; }
+.wrapped-reel { display: flex; flex-direction: column; transform: translateY(-75%); }
+.wrapped-reel > span { display: flex; justify-content: center; height: 1em; }
+/* Only the final digit sets the width, so a "1" isn't spaced like the "8" that rolled past. */
+.wrapped-reel > span:not(:last-child) { width: 0; align-self: center; }
+
+.wrapped-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.wrapped-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.wrapped-stack > .card { flex: 1 1 auto; }
+.wrapped-stack > .card:nth-child(2) { --lit: 76%; }
+
+.wrapped-shelf { display: flex; flex-direction: column; }
+.wrapped-ranks { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; list-style: none; margin: 12px -8px -8px; padding: 0; }
+.wrapped-ranks button, .wrapped-day-book, .wrapped-pace-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms var(--ease);
+}
+.wrapped-ranks button:hover, .wrapped-day-book:hover, .wrapped-pace-row:hover { background: var(--hover); }
+.wrapped-ranks .cover { width: 48px; height: 72px; }
+.wrapped-book { flex: 1; display: grid; gap: 2px; min-width: 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.wrapped-book strong { font-size: 14px; font-weight: 500; color: var(--text); }
+.wrapped-duration { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.wrapped-track { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: rgb(255 255 255 / 0.07); }
+.wrapped-track > span {
+  --light: var(--neon);
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--light);
+  box-shadow: 0 0 12px var(--light);
+  transform-origin: left;
+}
+
+.wrapped-months .chart-frame { margin-top: 20px; }
+.wrapped :is(.wrapped-months, .wrapped-week) .bar-primary { fill: url(#wrapped-bar); filter: var(--glow); }
+
+.wrapped-streak { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 32px; }
+.wrapped-cells { display: grid; grid-template-columns: repeat(auto-fill, 10px); justify-content: end; gap: 4px; filter: var(--glow); }
+.wrapped-cells span { height: 10px; border-radius: 2px; background: var(--neon); }
+
+/* Reveals wait on their first frame until the section scrolls into view. Screen only, so print shows everything. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .wrapped-reel { animation: wrapped-roll 2900ms cubic-bezier(0.25, 0.65, 0.3, 1) backwards; }
+  .wrapped-ranks li { animation: wrapped-shelve 1900ms cubic-bezier(0.2, 0.75, 0.22, 1) backwards; }
+  .wrapped-track > span { animation: wrapped-fill 2800ms cubic-bezier(0.25, 0.68, 0.25, 1) backwards; }
+  .wrapped :is(.wrapped-months, .wrapped-week) .bar-primary { transform-box: fill-box; transform-origin: center bottom; animation: wrapped-grow 3000ms cubic-bezier(0.2, 0.68, 0.2, 1) backwards; }
+  .wrapped-cells span { animation: wrapped-ignite 1200ms ease-out backwards; }
+  .wrapped-spoke { stroke-dasharray: 1; animation: wrapped-draw 2100ms ease-out backwards; }
+  .wrapped [data-reveal]:not([data-in-view]) * { animation-play-state: paused; }
+}
+@keyframes wrapped-roll { from { transform: translateY(0); } }
+@keyframes wrapped-shelve { from { opacity: 0; transform: translateY(8px); } }
+@keyframes wrapped-fill { from { transform: scaleX(0); } }
+@keyframes wrapped-grow { from { transform: scaleY(0); } }
+@keyframes wrapped-ignite { from { background: var(--heat-0); } 40% { background: var(--neon-core); } }
+@keyframes wrapped-draw { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
+
+@media (max-width: 800px) {
+  .wrapped-bento { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .wrapped .card { padding: 16px; }
+  .wrapped-totals { gap: 8px; }
+  .wrapped-totals .card { padding: 12px; }
+  .wrapped-totals dt { font-size: 12px; }
+  .wrapped-streak { gap: 20px; }
+}

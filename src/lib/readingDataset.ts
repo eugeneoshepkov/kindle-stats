@@ -34,6 +34,8 @@ export type DatasetBook = {
   topic: string | null;
   /** ISO 639-1 code of the edition read ("en", "ru", "de", ...). */
   language: string;
+  /** Day (YYYY-MM-DD) I stopped reading this book, set by hand; reading after it makes the book current again. */
+  stoppedOn?: string;
 };
 
 export type DatasetTopic = { name: string; fiction: boolean };
@@ -89,6 +91,8 @@ export type ReadingDatasetInput = {
   topicByBook?: Map<string, string>;
   /** Language overrides; without one, Cyrillic titles count as Russian and everything else as English. */
   languageByBook?: Map<string, string>;
+  /** Books I stopped reading, with the day I stopped, so they don't count as currently reading. */
+  stoppedOnByBook?: Map<string, string>;
   authorAliases?: Record<string, string[]>;
   generatedAt?: string;
 };
@@ -318,19 +322,23 @@ export function buildReadingDataset(rawInput: ReadingDatasetInput): ReadingDatas
     timeZone: input.timeZone,
     firstDay,
     lastDay,
-    books: books.map((book, index) => ({
-      id: book.id,
-      title: book.title,
-      authors: book.authors,
-      coverUrl: book.coverUrl,
-      seriesTitle: book.seriesTitle,
-      genres: book.genres,
-      finishedOn: [...(finishedByBook.get(book.id) ?? [])].sort(),
-      highlights: highlightsByBook.get(book.id) ?? 0,
-      sittings: toSittings(sessionsByBook[index]).length,
-      topic: input.topicByBook?.get(book.id) ?? null,
-      language: input.languageByBook?.get(book.id) ?? detectLanguage(book.title)
-    })),
+    books: books.map((book, index) => {
+      const stoppedOn = input.stoppedOnByBook?.get(book.id);
+      return {
+        id: book.id,
+        title: book.title,
+        authors: book.authors,
+        coverUrl: book.coverUrl,
+        seriesTitle: book.seriesTitle,
+        genres: book.genres,
+        finishedOn: [...(finishedByBook.get(book.id) ?? [])].sort(),
+        highlights: highlightsByBook.get(book.id) ?? 0,
+        sittings: toSittings(sessionsByBook[index]).length,
+        topic: input.topicByBook?.get(book.id) ?? null,
+        language: input.languageByBook?.get(book.id) ?? detectLanguage(book.title),
+        ...(stoppedOn ? { stoppedOn } : {})
+      };
+    }),
     days,
     habits,
     topics: input.topics ?? [],

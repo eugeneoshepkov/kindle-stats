@@ -86,7 +86,13 @@ export function BookDrawer({ library, book, onClose }: { library: Library; book:
           </div>
           <div>
             <dt>Finished</dt>
-            <dd>{book.finishedOn.length > 0 ? book.finishedOn.map((date) => formatDate(date)).join(", ") : "Not marked finished"}</dd>
+            <dd>
+              {book.finishedOn.length > 0
+                ? book.finishedOn.map((date) => formatDate(date)).join(", ")
+                : book.stoppedOn && book.status !== "reading"
+                  ? `No, stopped ${formatDate(book.stoppedOn)}`
+                  : "Not marked finished"}
+            </dd>
           </div>
           <div>
             <dt>Highlights</dt>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { formatDate } from "./app/format";
 import { loadLibrary, type Library } from "./app/model";
 import { routeHref, useRoute, VIEWS, type View } from "./app/router";
@@ -8,9 +8,11 @@ import { FinishedView } from "./views/FinishedView";
 import { HabitsView } from "./views/HabitsView";
 import { InterestsView } from "./views/InterestsView";
 import { OverviewView } from "./views/OverviewView";
+import { WrappedView } from "./views/WrappedView";
 
 const VIEW_LABEL: Record<View, string> = {
   overview: "Overview",
+  wrapped: "2026 Wrapped",
   interests: "Interests",
   books: "Books",
   habits: "Habits",
@@ -28,13 +30,14 @@ function readStoredTheme(): Theme | null {
   }
 }
 
-function useTheme(): [Theme, () => void] {
+/** `forced` overrides the visitor's theme while it is set, without changing what they saved. */
+function useTheme(forced: Theme | null): [Theme, () => void] {
   const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? (systemDark() ? "dark" : "light"));
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = forced ?? theme;
+  }, [forced, theme]);
 
   const toggle = () =>
     setTheme((current) => {
@@ -54,7 +57,9 @@ export default function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [route, update] = useRoute();
-  const [theme, toggleTheme] = useTheme();
+  // Wrapped is lit like a neon sign, so it is dark in both themes.
+  const alwaysDark = route.view === "wrapped";
+  const [theme, toggleTheme] = useTheme(alwaysDark ? "dark" : null);
 
   useEffect(() => {
     loadLibrary().then(setLibrary, (loadError: Error) => setError(loadError.message));
@@ -91,29 +96,31 @@ export default function App() {
             <a className="topbar-link" href="https://eone.work">
               eone.work
             </a>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-              title={theme === "dark" ? "Light theme" : "Dark theme"}
-            >
-              {theme === "dark" ? (
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                  <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <path
-                    d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                  <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                </svg>
-              )}
-            </button>
+            {alwaysDark ? null : (
+              <button
+                type="button"
+                className="icon-button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                title={theme === "dark" ? "Light theme" : "Dark theme"}
+              >
+                {theme === "dark" ? (
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    <path
+                      d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -130,6 +137,8 @@ export default function App() {
           <div className="page">
             <p className="muted">Loading reading data…</p>
           </div>
+        ) : route.view === "wrapped" ? (
+          <WrappedView library={library} update={update} />
         ) : route.view === "interests" ? (
           <InterestsView library={library} route={route} update={update} />
         ) : route.view === "books" ? (

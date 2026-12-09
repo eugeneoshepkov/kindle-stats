@@ -10,9 +10,9 @@
     <title>Kindle Stats</title>
     <meta name="description" content="What Evgeny Oshchepkov reads on Kindle: time spent reading, books finished, and reading habits since 2021." />
     <script>
-      // Apply a saved theme before first paint so dark mode doesn't flash light.
+      // Apply a saved theme before first paint so dark mode doesn't flash light. Wrapped is always dark.
       try {
-        var theme = localStorage.getItem("theme");
+        var theme = location.hash.startsWith("#/wrapped") ? "dark" : localStorage.getItem("theme");
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
       } catch (error) {}
     </script>

@@ -1,0 +1,36 @@
+.wrapped .wrapped-pace { --lit: 70%; display: flex; flex-direction: column; }
+.wrapped-pace-list { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; list-style: none; margin: 16px -8px -8px; padding: 0; }
+.wrapped-pace-row { align-items: center; }
+.wrapped-pace-label { margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--neon-hot); }
+.wrapped-pace-value { display: grid; gap: 2px; justify-items: end; text-align: right; font-size: 13px; color: var(--text-muted); }
+.wrapped-pace-value strong { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--neon-core); white-space: nowrap; text-shadow: 0 0 18px rgb(57 135 229 / 0.8); }
+
+.wrapped-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.wrapped-minis dt { font-size: 12px; color: var(--text-muted); }
+.wrapped-minis dd { margin: 4px 0 0; font-size: 16px; font-weight: 600; color: var(--text); }
+
+.wrapped .wrapped-discovery { --lit: 40%; }
+.wrapped-outcomes { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.wrapped-outcomes-title { font-weight: 500; }
+.wrapped-outcome-bar { display: flex; gap: 2px; height: 8px; margin-top: 12px; transform-origin: left; }
+.wrapped-outcome-bar span { border-radius: 2px; }
+.wrapped-outcomes .legend { padding: 0; list-style: none; }
+.wrapped-outcomes .card-subtitle { margin-top: 8px; font-size: 12px; }
+.wrapped-outcomes .is-finished { background: var(--neon); box-shadow: 0 0 12px var(--neon); }
+.wrapped-outcomes .is-reading { background: var(--neon-core); box-shadow: 0 0 12px var(--neon-hot); }
+.wrapped-outcomes .is-aside { background: var(--baseline); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .wrapped-pace-list li { animation: wrapped-shelve 1350ms cubic-bezier(0.2, 0.75, 0.22, 1) backwards; }
+  .wrapped-pace-list li:nth-child(2) { animation-delay: 190ms; }
+  .wrapped-pace-list li:nth-child(3) { animation-delay: 380ms; }
+  .wrapped-outcome-bar { animation: wrapped-fill 1900ms cubic-bezier(0.25, 0.68, 0.25, 1) backwards; }
+}
+
+@media (max-width: 640px) {
+  .wrapped-pace-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; row-gap: 8px; }
+  .wrapped-pace-row .cover { grid-row: 1 / span 2; }
+  .wrapped-pace-value { justify-items: start; text-align: left; }
+  .wrapped-minis { gap: 8px; }
+  .wrapped-minis dd { font-size: 14px; }
+}
